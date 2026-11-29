@@ -1,0 +1,4085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>픽셀 아케이드 빌딩 - 멀티플레이어 메타버스</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'DungGeunMo';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+      font-weight: normal;
+      font-style: normal;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'DungGeunMo', 'Noto Sans KR', monospace;
+    }
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #12131a;
+      color: #f8fafc;
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .pixel-box {
+      background: #1e2230;
+      border: 4px solid #0f111a;
+      box-shadow:
+        inset -4px -4px 0px #141722,
+        inset 4px 4px 0px #2e344b,
+        0 6px 0px #090a0f;
+    }
+    .pixel-btn {
+      background: #3b82f6;
+      border: 3px solid #0f111a;
+      box-shadow:
+        inset -3px -3px 0px #1d4ed8,
+        inset 3px 3px 0px #60a5fa,
+        0 4px 0px #090a0f;
+      transition: transform 0.05s;
+      cursor: pointer;
+    }
+    .pixel-btn:active {
+      transform: translateY(3px);
+      box-shadow:
+        inset -2px -2px 0px #1d4ed8,
+        inset 2px 2px 0px #60a5fa,
+        0 1px 0px #090a0f;
+    }
+    .pixel-btn-green {
+      background: #10b981;
+      box-shadow:
+        inset -3px -3px 0px #047857,
+        inset 3px 3px 0px #34d399,
+        0 4px 0px #090a0f;
+    }
+    .pixel-btn-amber {
+      background: #f59e0b;
+      color: #111827;
+      box-shadow:
+        inset -3px -3px 0px #b45309,
+        inset 3px 3px 0px #fcd34d,
+        0 4px 0px #090a0f;
+    }
+    .pixel-btn-rose {
+      background: #f43f5e;
+      box-shadow:
+        inset -3px -3px 0px #be123c,
+        inset 3px 3px 0px #fb7185,
+        0 4px 0px #090a0f;
+    }
+    .pixel-btn-slate {
+      background: #475569;
+      box-shadow:
+        inset -3px -3px 0px #1e293b,
+        inset 3px 3px 0px #94a3b8,
+        0 4px 0px #090a0f;
+    }
+    .pixel-input {
+      background: #0f111a;
+      border: 3px solid #334155;
+      color: #f8fafc;
+      outline: none;
+    }
+    .pixel-input:focus {
+      border-color: #fbbf24;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f111a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col items-center justify-center">
+
+  <!-- ==================== 1. LOBBY / CHARACTER CUSTOMIZER ==================== -->
+  <div id="lobbyScreen" class="w-full h-full flex items-center justify-center p-2 md:p-4 overflow-y-auto bg-[radial-gradient(circle_at_center,_#1e293b_0%,_#090a0f_100%)]">
+    <div class="pixel-box w-full max-w-5xl p-4 md:p-6 flex flex-col gap-4 my-auto">
+      <!-- Title Banner -->
+      <div class="text-center border-b-4 border-[#0f111a] pb-3">
+        <div class="inline-block px-3 py-0.5 bg-amber-400 text-slate-950 text-xs font-bold mb-1 border-2 border-slate-950">
+          3F MULTIPLAYER PIXEL METAVERSE
+        </div>
+        <h1 class="text-xl md:text-3xl font-bold text-amber-300 tracking-wider drop-shadow-[0_4px_0_#0f111a]">
+          🏢 픽셀 아케이드 빌딩
+        </h1>
+        <p class="text-slate-300 text-xs mt-1">
+          나만의 16×16 도트 캐릭터를 직접 그리거나 이미지를 불러와 3층 건물을 탐험하세요!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Live Character Preview & Nickname -->
+        <div class="lg:col-span-4 flex flex-col items-center bg-[#141722] p-4 border-4 border-[#0f111a]">
+          <div class="w-full flex justify-between items-center mb-2 text-xs">
+            <span class="text-slate-300 font-bold">인게임 미리보기</span>
+            <span class="bg-slate-900 px-2 py-1 border-2 border-amber-500/60 text-amber-300">
+              🪙 보유: <strong id="lobbyCoinsDisplay">150</strong>
+            </span>
+          </div>
+
+          <div class="relative w-40 h-40 bg-[#23293d] border-4 border-[#0f111a] flex items-center justify-center my-1 overflow-hidden">
+            <canvas id="previewCanvas" width="128" height="128" class="w-36 h-36"></canvas>
+          </div>
+
+          <div class="text-[11px] text-emerald-300 mt-1" id="currentAvatarModeLabel">현재 모드: 16×16 직접 그리기</div>
+
+          <div class="w-full mt-3">
+            <label class="block text-xs text-amber-300 mb-1 font-bold">닉네임</label>
+            <input id="nicknameInput" type="text" maxlength="10" placeholder="닉네임 입력 (최대 10자)"
+              class="pixel-input w-full px-3 py-2 text-sm text-center" />
+          </div>
+        </div>
+
+        <!-- Right: 3-Tab Character Studio (16x16 Draw / Image Upload / Preset Parts) -->
+        <div class="lg:col-span-8 flex flex-col bg-[#141722] border-4 border-[#0f111a] p-3 md:p-4">
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-3 gap-2 border-b-2 border-slate-800 pb-3 mb-3">
+            <button id="tabDrawBtn" class="studio-tab pixel-btn py-2 text-xs md:text-sm font-bold">
+              🎨 16×16 도트 그리기
+            </button>
+            <button id="tabUploadBtn" class="studio-tab pixel-btn pixel-btn-slate py-2 text-xs md:text-sm font-bold">
+              🖼️ 이미지 불러오기
+            </button>
+            <button id="tabPartsBtn" class="studio-tab pixel-btn pixel-btn-slate py-2 text-xs md:text-sm font-bold">
+              👕 파츠 커스텀
+            </button>
+          </div>
+
+          <!-- TAB 1: 16x16 Pixel Art Editor -->
+          <div id="studioDrawPanel" class="flex flex-col sm:flex-row gap-4 items-center sm:items-start justify-center">
+            <!-- 16x16 Grid Canvas -->
+            <div class="flex flex-col items-center">
+              <div class="bg-white p-1.5 border-4 border-slate-700 shadow-inner">
+                <canvas id="pixelEditorCanvas" width="256" height="256" class="w-56 h-56 sm:w-64 sm:h-64 cursor-crosshair block bg-white"></canvas>
+              </div>
+              <span class="text-[11px] text-slate-400 mt-1">16×16 픽셀 칸을 클릭하거나 드래그해서 그리세요</span>
+            </div>
+
+            <!-- Drawing Tools & Palette -->
+            <div class="flex-1 w-full flex flex-col gap-2.5 text-xs">
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="toolPencilBtn" class="tool-btn pixel-btn py-1.5 font-bold">✏️ 연필</button>
+                <button id="toolBucketBtn" class="tool-btn pixel-btn pixel-btn-slate py-1.5 font-bold">🪣 채우기</button>
+                <button id="toolEraserBtn" class="tool-btn pixel-btn pixel-btn-slate py-1.5 font-bold">🧽 지우개</button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="toggleMirrorBtn" class="pixel-btn pixel-btn-slate py-1.5 font-bold">🪞 대칭: OFF</button>
+                <button id="undoPixelBtn" class="pixel-btn pixel-btn-slate py-1.5 font-bold">↩️ 되돌리기</button>
+                <button id="clearPixelBtn" class="pixel-btn pixel-btn-rose py-1.5 font-bold">🗑️ 전체지우기</button>
+              </div>
+
+              <!-- Quick Starter Templates -->
+              <div class="bg-slate-900/90 p-2 border border-slate-700">
+                <div class="text-slate-300 mb-1.5 font-bold">📋 기본 도트 도안 불러오기:</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button onclick="window.loadPixelTemplate('boy')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 py-1">👦 소년</button>
+                  <button onclick="window.loadPixelTemplate('cat')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 py-1">🐱 고양이</button>
+                  <button onclick="window.loadPixelTemplate('slime')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 py-1">💧 슬라임</button>
+                </div>
+              </div>
+
+              <!-- Color Palette + Custom Picker -->
+              <div class="bg-slate-900/90 p-2 border border-slate-700">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-slate-300 font-bold">🎨 색상 팔레트</span>
+                  <label class="flex items-center gap-1 cursor-pointer bg-slate-800 px-2 py-0.5 border border-slate-600">
+                    <span>직접선택</span>
+                    <input id="customColorPicker" type="color" value="#3b82f6" class="w-5 h-5 bg-transparent border-0 cursor-pointer" />
+                  </label>
+                </div>
+                <div id="editorPaletteGrid" class="grid grid-cols-8 gap-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Image Upload -->
+          <div id="studioUploadPanel" class="hidden flex flex-col gap-3 text-xs py-2">
+            <div class="bg-slate-900/90 border-2 border-dashed border-amber-400/70 p-4 text-center flex flex-col items-center gap-2">
+              <div class="text-3xl">🖼️</div>
+              <div class="text-sm font-bold text-amber-200">내 기기의 이미지 원본을 그대로 캐릭터로 사용하기</div>
+              <p class="text-slate-400">PNG, JPG, GIF 등 선택한 그림이 도트로 깨지지 않고 원본 이미지 그대로 적용됩니다.</p>
+              <label class="pixel-btn pixel-btn-amber px-4 py-2 font-bold mt-1 cursor-pointer">
+                📂 이미지 파일 선택하기
+                <input id="avatarImageInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <div class="bg-slate-900/80 p-3 border border-slate-700 flex items-center justify-center">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="removeBgUploadChk" type="checkbox" class="w-4 h-4 accent-amber-400" />
+                <span>흰색/단색 배경 자동 투명화</span>
+              </label>
+            </div>
+            <div id="uploadStatusMsg" class="text-center text-emerald-300 min-h-[16px]"></div>
+          </div>
+
+          <!-- TAB 3: Preset Parts Customizer -->
+          <div id="studioPartsPanel" class="hidden flex flex-col gap-2.5 text-xs">
+            <div class="bg-slate-900/80 p-2.5 border border-slate-700">
+              <div class="text-slate-300 mb-1.5 font-bold">💇 헤어 스타일</div>
+              <div class="grid grid-cols-4 gap-2" id="hairStyleGroup">
+                <button data-hair="0" class="hair-btn pixel-btn py-1.5 text-xs">단정컷</button>
+                <button data-hair="1" class="hair-btn pixel-btn-slate pixel-btn py-1.5 text-xs">뾰족머리</button>
+                <button data-hair="2" class="hair-btn pixel-btn-slate pixel-btn py-1.5 text-xs">양갈래</button>
+                <button data-hair="3" class="hair-btn pixel-btn-slate pixel-btn py-1.5 text-xs">장발</button>
+              </div>
+            </div>
+            <div class="bg-slate-900/80 p-2.5 border border-slate-700 flex items-center justify-between">
+              <span class="text-slate-300 font-bold">🧑 피부 톤</span>
+              <div class="flex gap-2" id="skinColorGroup"></div>
+            </div>
+            <div class="bg-slate-900/80 p-2.5 border border-slate-700 flex items-center justify-between">
+              <span class="text-slate-300 font-bold">🎨 헤어 색상</span>
+              <div class="flex gap-2" id="hairColorGroup"></div>
+            </div>
+            <div class="bg-slate-900/80 p-2.5 border border-slate-700 flex items-center justify-between">
+              <span class="text-slate-300 font-bold">👕 상의 색상</span>
+              <div class="flex gap-2" id="topColorGroup"></div>
+            </div>
+            <div class="bg-slate-900/80 p-2.5 border border-slate-700 flex items-center justify-between">
+              <span class="text-slate-300 font-bold">👖 하의 색상</span>
+              <div class="flex gap-2" id="bottomColorGroup"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Join / Create Controls -->
+      <div class="border-t-4 border-[#0f111a] pt-3 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <button id="createRoomBtn" class="pixel-btn pixel-btn-green px-5 py-3 text-sm md:text-base font-bold text-slate-950 flex-1">
+          ✨ 새 빌딩 방 만들기
+        </button>
+
+        <div class="flex gap-2 flex-1">
+          <input id="roomCodeInput" type="text" maxlength="6" placeholder="방 코드 입력 (예: A7K9)"
+            class="pixel-input px-3 py-2 text-sm uppercase tracking-widest flex-1 text-center" />
+          <button id="joinRoomBtn" class="pixel-btn pixel-btn-amber px-5 py-3 text-sm md:text-base font-bold whitespace-nowrap">
+            🚪 방 입장
+          </button>
+        </div>
+      </div>
+      <div id="lobbyStatusText" class="text-center text-xs text-amber-300 min-h-[16px]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN GAME WORLD SCREEN ==================== -->
+  <div id="gameScreen" class="hidden w-full h-full relative flex flex-col">
+    <!-- Top HUD Bar -->
+    <div class="w-full bg-[#141722] border-b-4 border-[#090a0f] px-2 md:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+      <!-- Left: Room Info & Floor -->
+      <div class="flex items-center gap-2">
+        <div class="bg-[#0f111a] border-2 border-slate-700 px-2.5 py-1 flex items-center gap-1.5 text-xs">
+          <span class="text-slate-400">방 코드:</span>
+          <strong id="hudRoomCode" class="text-amber-300 tracking-wider">----</strong>
+          <button id="copyRoomBtn" title="방 코드 복사" class="ml-1 px-1.5 py-0.5 bg-slate-700 hover:bg-slate-600 text-[10px] rounded-none">복사</button>
+        </div>
+
+        <div id="hudFloorBadge" class="bg-indigo-600 border-2 border-slate-950 px-2.5 py-1 text-xs font-bold">
+          1F 로비·상점·식당
+        </div>
+
+        <div class="hidden sm:flex bg-[#0f111a] border-2 border-slate-700 px-2 py-1 text-xs items-center gap-1">
+          <span>👥</span>
+          <span id="hudPlayerCount">1</span>명
+        </div>
+      </div>
+
+      <!-- Center: Tag Game Banner (when active) -->
+      <div id="tagHudBanner" class="hidden bg-rose-600 border-2 border-slate-950 px-3 py-1 text-xs font-bold flex items-center gap-2">
+        <span>🏃 술래잡기 진행중!</span>
+        <span id="tagTimerText" class="bg-slate-950 text-amber-300 px-2 py-0.5 font-mono">01:30</span>
+        <span id="tagRoleText">도망자</span>
+      </div>
+
+      <!-- Center: Outer Plaza Real Game Banner (when active) -->
+      <div id="plazaGameBanner" class="hidden bg-emerald-600 border-2 border-slate-950 px-3 py-1 text-xs font-bold flex items-center gap-2 text-slate-950">
+        <span>⚔️ 광장 디펜스!</span>
+        <span id="plazaScoreText">처치: 0 / 300 | ❤️ 100</span>
+        <span id="plazaGemText" class="bg-slate-950 text-cyan-300 px-2 py-0.5 font-mono">💎 Lv.1 (0/5)</span>
+      </div>
+
+      <!-- Right: Coins, Bag, AI Bot, Leave -->
+      <div class="flex items-center gap-1.5 md:gap-2">
+        <div id="activeHandBadge" class="hidden bg-emerald-950 border-2 border-emerald-400 px-2 py-1 text-xs text-emerald-200 font-bold items-center gap-1">
+          <span id="activeHandText">🖐️ 없음</span>
+          <button onclick="window.clearActiveHandItem()" class="text-rose-400 hover:text-rose-200 ml-1">✕</button>
+        </div>
+
+        <div class="bg-[#0f111a] border-2 border-amber-500/80 px-2.5 py-1 text-xs text-amber-300 font-bold">
+          🪙 <span id="hudCoins">150</span>
+        </div>
+
+        <button id="openBagBtn" class="pixel-btn pixel-btn-amber px-2.5 py-1 text-xs font-bold">
+          🎒 아이템 칸
+        </button>
+
+        <button id="spawnBotBtn" class="pixel-btn pixel-btn-green px-2.5 py-1 text-xs font-bold text-slate-950" title="혼자서도 미니게임과 술래잡기를 즐길 수 있도록 AI 친구를 소환합니다">
+          🤖 AI 친구
+        </button>
+
+        <button id="leaveRoomBtn" class="pixel-btn pixel-btn-slate px-2 py-1 text-xs">
+          나가기
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Canvas Area -->
+    <div class="relative flex-1 w-full h-full overflow-hidden bg-[#0c0e14]">
+      <canvas id="worldCanvas" class="w-full h-full block"></canvas>
+
+      <!-- Floating Toast Notification -->
+      <div id="toastContainer" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-30 w-full max-w-md px-3"></div>
+
+      <!-- Quick Floor / Minimap Legend (Top Left inside canvas) -->
+      <div class="pointer-events-none absolute top-3 left-3 bg-[#0f111a]/85 border-2 border-slate-700 p-2 text-[11px] leading-relaxed hidden md:block">
+        <div class="text-amber-300 font-bold mb-1" id="zoneTitleText">📍 중앙 로비</div>
+        <div class="text-slate-300">이동: <span class="text-white">WASD / 방향키</span></div>
+        <div class="text-slate-300">상호작용: <span class="text-emerald-300">[E] 또는 [Space]</span></div>
+        <div class="text-slate-400 mt-1 text-[10px]">계단으로 1F ↔ 2F ↔ 3F 이동</div>
+      </div>
+
+      <!-- Chat Box (Bottom Left) -->
+      <div id="chatContainer" style="touch-action: auto;" class="absolute bottom-3 left-3 w-72 sm:w-80 bg-[#0f111a]/90 border-2 border-slate-700 flex flex-col z-20">
+        <div class="flex items-center justify-between px-2 py-1 bg-slate-900 border-b border-slate-700 text-[11px]">
+          <span class="text-slate-300 font-bold">💬 실시간 채팅</span>
+          <div class="flex gap-1">
+            <button class="quick-emoji hover:scale-125 transition" data-emoji="👋">👋</button>
+            <button class="quick-emoji hover:scale-125 transition" data-emoji="😂">😂</button>
+            <button class="quick-emoji hover:scale-125 transition" data-emoji="🔥">🔥</button>
+            <button class="quick-emoji hover:scale-125 transition" data-emoji="❤️">❤️</button>
+            <button class="quick-emoji hover:scale-125 transition" data-emoji="🎉">🎉</button>
+          </div>
+        </div>
+        <div id="chatMessages" class="h-24 sm:h-28 overflow-y-auto p-2 text-xs flex flex-col gap-1"></div>
+        <form id="chatForm" class="flex border-t border-slate-700">
+          <input id="chatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="45" placeholder="터치해서 메시지 입력..."
+            class="bg-transparent text-white text-xs px-2 py-2 flex-1 outline-none" />
+          <button type="submit" class="bg-blue-600 hover:bg-blue-500 px-3 text-xs font-bold">전송</button>
+        </form>
+      </div>
+
+      <!-- Mobile / Touch Virtual Controls (Bottom Right) -->
+      <div class="absolute bottom-3 right-3 flex items-end gap-3 z-20">
+        <!-- Action Button -->
+        <button id="mobileActionBtn" class="pixel-btn pixel-btn-emerald bg-emerald-500 text-slate-950 w-16 h-16 rounded-full font-bold text-xs flex flex-col items-center justify-center shadow-lg">
+          <span class="text-base">⚡</span>
+          <span>상호작용</span>
+        </button>
+
+        <!-- D-Pad (Visible on touch or small screens, usable anytime) -->
+        <div class="grid grid-cols-3 gap-1 w-28 h-28 md:hidden">
+          <div></div>
+          <button data-dir="up" class="dpad-btn bg-slate-800/90 border-2 border-slate-500 active:bg-amber-400 active:text-black flex items-center justify-center text-sm">▲</button>
+          <div></div>
+          <button data-dir="left" class="dpad-btn bg-slate-800/90 border-2 border-slate-500 active:bg-amber-400 active:text-black flex items-center justify-center text-sm">◀</button>
+          <div class="bg-slate-900/60 border border-slate-700"></div>
+          <button data-dir="right" class="dpad-btn bg-slate-800/90 border-2 border-slate-500 active:bg-amber-400 active:text-black flex items-center justify-center text-sm">▶</button>
+          <div></div>
+          <button data-dir="down" class="dpad-btn bg-slate-800/90 border-2 border-slate-500 active:bg-amber-400 active:text-black flex items-center justify-center text-sm">▼</button>
+          <div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. UNIVERSAL MODAL OVERLAY ==================== -->
+  <div id="modalOverlay" class="hidden fixed inset-0 bg-black/75 z-40 flex items-center justify-center p-3">
+    <div id="modalContent" class="pixel-box w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 md:p-6 relative">
+      <!-- Dynamic Modal Body Injected via JS -->
+    </div>
+  </div>
+
+  <!-- ==================== FIREBASE & GAME ENGINE SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, addDoc, serverTimestamp, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE INITIALIZATION & STORAGE FALLBACK
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'pixel-arcade-building';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isFirebaseReady = false;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+          isFirebaseReady = true;
+        }
+      } catch (err) {
+        console.warn("Firebase init warning (offline fallback available):", err);
+      }
+    }
+    const firebaseInitPromise = initFirebase();
+
+    // =========================================================================
+    // 2. GAME CATALOGS (ITEMS, FOODS, MAPS, INTERACTABLES)
+    // =========================================================================
+    // Unified 16-color palette shared across Pixel Editor, Preview, and Parts Customizer
+    const UNIFIED_PALETTE = [
+      '#0f172a', '#ffffff', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#10b981',
+      '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#ffdbac', '#78350f'
+    ];
+    const SKIN_COLORS = ['#ffdbac', '#f59e0b', '#f97316', '#78350f', '#ffffff'];
+    const HAIR_COLORS = UNIFIED_PALETTE;
+    const TOP_COLORS  = UNIFIED_PALETTE;
+    const BOT_COLORS  = UNIFIED_PALETTE;
+
+    const EDITOR_PALETTE = UNIFIED_PALETTE;
+
+    function createEmptyGrid16() {
+      return Array.from({ length: 16 }, () => Array(16).fill(null));
+    }
+
+    function createTemplateGrid16(type) {
+      const g = createEmptyGrid16();
+      const setSym = (r, c, col) => {
+        g[r][c] = col;
+        g[r][15 - c] = col;
+      };
+      if (type === 'boy') {
+        // Hair & Head (using exact UNIFIED_PALETTE colors)
+        for (let c = 4; c <= 11; c++) { g[1][c] = '#78350f'; g[2][c] = '#78350f'; }
+        for (let r = 3; r <= 7; r++) for (let c = 4; c <= 11; c++) g[r][c] = '#ffdbac';
+        g[3][4] = '#78350f'; g[3][11] = '#78350f';
+        // Eyes
+        g[5][6] = '#0f172a'; g[5][9] = '#0f172a';
+        // Shirt
+        for (let r = 8; r <= 12; r++) for (let c = 4; c <= 11; c++) g[r][c] = '#3b82f6';
+        // Arms
+        for (let r = 8; r <= 11; r++) { g[r][3] = '#ffdbac'; g[r][12] = '#ffdbac'; }
+        // Pants & Shoes
+        for (let r = 13; r <= 14; r++) {
+          g[r][5] = '#0f172a'; g[r][6] = '#0f172a';
+          g[r][9] = '#0f172a'; g[r][10] = '#0f172a';
+        }
+        g[15][5] = '#ef4444'; g[15][6] = '#ef4444'; g[15][9] = '#ef4444'; g[15][10] = '#ef4444';
+      } else if (type === 'cat') {
+        // Cat ears
+        setSym(1, 4, '#f59e0b'); setSym(2, 3, '#f59e0b'); setSym(2, 4, '#ec4899'); setSym(2, 5, '#f59e0b');
+        // Head
+        for (let r = 3; r <= 8; r++) for (let c = 3; c <= 12; c++) g[r][c] = '#eab308';
+        setSym(5, 5, '#0f172a'); // eyes
+        g[6][7] = '#f43f5e'; g[6][8] = '#f43f5e'; // nose
+        // Body
+        for (let r = 9; r <= 13; r++) for (let c = 4; c <= 11; c++) g[r][c] = '#f59e0b';
+        setSym(14, 5, '#eab308'); setSym(15, 5, '#ffffff');
+      } else if (type === 'slime') {
+        for (let r = 4; r <= 14; r++) {
+          const pad = r < 6 ? 5 : r < 8 ? 3 : 2;
+          for (let c = pad; c <= 15 - pad; c++) g[r][c] = '#06b6d4';
+        }
+        g[6][5] = '#ffffff'; g[6][6] = '#ffffff'; g[7][5] = '#ffffff';
+        setSym(10, 5, '#0f172a'); setSym(11, 5, '#0f172a');
+        g[12][7] = '#f43f5e'; g[12][8] = '#f43f5e';
+      }
+      return g;
+    }
+
+    const SHOP_ITEMS = [
+      { id: 'crown', name: '황금 왕관', type: 'hat', price: 120, icon: '👑', desc: '반짝이는 왕의 상징!' },
+      { id: 'bunny', name: '토끼 귀', type: 'hat', price: 80, icon: '🐰', desc: '귀여운 핑크빛 토끼 귀' },
+      { id: 'sunglasses', name: '선글라스', type: 'face', price: 60, icon: '🕶️', desc: '쿨한 아케이드 고수의 느낌' },
+      { id: 'wings', name: '천사 날개', type: 'back', price: 180, icon: '🪽', desc: '등 뒤에 달리는 순백의 날개' },
+      { id: 'fire_aura', name: '불꽃 오라', type: 'aura', price: 220, icon: '🔥', desc: '발밑에서 타오르는 열정의 불꽃' },
+      { id: 'firework', name: '축포 폭죽 (장난감)', type: 'toy', price: 40, icon: '🎆', desc: '가방에서 사용하면 화려한 폭죽 발사!' },
+      { id: 'heart_gun', name: '하트 빔 (장난감)', type: 'toy', price: 40, icon: '💖', desc: '주변 친구들에게 하트를 날립니다!' }
+    ];
+
+    const FOOD_ITEMS = [
+      { id: 'tteokbokki', name: '매콤 떡볶이', price: 25, icon: '🍢', color: '#ef4444', msg: '매콤달콤 떡볶이 최고! 🍢' },
+      { id: 'ramen', name: '계란 라면', price: 30, icon: '🍜', color: '#f59e0b', msg: '후루룩~ 국물이 끝내줘요! 🍜' },
+      { id: 'pizza', name: '페퍼로니 피자', price: 45, icon: '🍕', color: '#fbbf24', msg: '치즈가 쭉 늘어난다! 🍕' },
+      { id: 'cola', name: '시원한 콜라', price: 15, icon: '🥤', color: '#38bdf8', msg: '캬~ 속이 뻥 뚫린다! 🥤' },
+      { id: 'icecream', name: '딸기 아이스크림', price: 20, icon: '🍦', color: '#f472b6', msg: '달콤시원한 디저트! 🍦' }
+    ];
+
+    // Map dimensions: 1400 x 900 pixels per floor
+    const MAP_W = 1400;
+    const MAP_H = 900;
+    const PLAYER_SPEED = 240; // px/sec
+
+    // Floor definitions: rooms, walls, furniture & interactables
+    const FLOORS = {
+      0: {
+        name: '0F 야외 바깥 광장',
+        bgColor: '#064e3b',
+        rooms: [
+          { name: '🌳 픽셀 빌딩 앞 야외 대광장', x: 40, y: 40, w: 1320, h: 820, floor: '#86efac', tile: '#4ade80' }
+        ],
+        walls: [
+          { x: 0, y: 0, w: 1400, h: 40 },
+          { x: 0, y: 860, w: 1400, h: 40 },
+          { x: 0, y: 0, w: 40, h: 900 },
+          { x: 1360, y: 0, w: 40, h: 900 }
+        ],
+        interactables: [
+          { id: 'plaza_return_door', type: 'stairs', targetFloor: 1, targetX: 700, targetY: 780, x: 630, y: 55, w: 140, h: 65, label: '🏢 빌딩 1층으로 돌아가기', color: '#f59e0b' }
+        ]
+      },
+      1: {
+        name: '1F 로비·상점·식당·화장실',
+        bgColor: '#262b38',
+        rooms: [
+          { name: '중앙 로비', x: 480, y: 40, w: 440, h: 820, floor: '#cbd5e1', tile: '#94a3b8' },
+          { name: '🛍️ 아이템 상점', x: 40, y: 40, w: 440, h: 400, floor: '#fde68a', tile: '#fcd34d' },
+          { name: '🍽️ 구내 식당', x: 40, y: 460, w: 440, h: 400, floor: '#fed7aa', tile: '#fdba74' },
+          { name: '🚻 화장실', x: 920, y: 40, w: 440, h: 400, floor: '#bae6fd', tile: '#7dd3fc' },
+          { name: '🌿 1층 휴식 복도', x: 920, y: 460, w: 440, h: 400, floor: '#bbf7d0', tile: '#86efac' }
+        ],
+        walls: [
+          // Outer boundary
+          { x: 0, y: 0, w: 1400, h: 40 },
+          { x: 0, y: 860, w: 1400, h: 40 },
+          { x: 0, y: 0, w: 40, h: 900 },
+          { x: 1360, y: 0, w: 40, h: 900 },
+          // Horizontal dividers
+          { x: 40, y: 435, w: 440, h: 30 },
+          { x: 920, y: 435, w: 440, h: 30 },
+          // Vertical dividers with doorways (door gaps at y=200..300 and y=620..720)
+          { x: 470, y: 40, w: 20, h: 160 },
+          { x: 470, y: 300, w: 20, h: 320 },
+          { x: 470, y: 720, w: 20, h: 140 },
+          { x: 910, y: 40, w: 20, h: 160 },
+          { x: 910, y: 300, w: 20, h: 320 },
+          { x: 910, y: 720, w: 20, h: 140 }
+        ],
+        interactables: [
+          { id: 'stairs_1_2', type: 'stairs', targetFloor: 2, targetX: 700, targetY: 160, x: 640, y: 60, w: 120, h: 70, label: '🔼 2층 오락실로 올라가기', color: '#6366f1' },
+          { id: 'info_desk', type: 'info', x: 630, y: 390, w: 140, h: 65, label: 'ℹ️ 빌딩 안내 데스크', color: '#0ea5e9' },
+          { id: 'shop_counter', type: 'shop', x: 120, y: 110, w: 240, h: 75, label: '🛍️ 코인 상점 열기', color: '#f59e0b' },
+          { id: 'food_counter', type: 'food', x: 110, y: 510, w: 240, h: 70, label: '🍜 음식 주문 카운터', color: '#ef4444' },
+          { id: 'dining_table_1', type: 'eat_table', x: 130, y: 690, w: 110, h: 70, label: '🍽️ 식탁에 앉아 먹기', color: '#d97706' },
+          { id: 'dining_table_2', type: 'eat_table', x: 300, y: 690, w: 110, h: 70, label: '🍽️ 식탁에 앉아 먹기', color: '#d97706' },
+          { id: 'restroom_sink', type: 'sink', x: 1000, y: 90, w: 160, h: 55, label: '🚰 세면대 (손 씻기)', color: '#38bdf8' },
+          { id: 'restroom_mirror', type: 'mirror', x: 1190, y: 90, w: 110, h: 55, label: '🪞 거울 보기', color: '#a855f7' },
+          { id: 'restroom_stall', type: 'toilet', x: 1180, y: 280, w: 130, h: 120, label: '🚽 화장실 칸', color: '#64748b' },
+          { id: 'plant_bench', type: 'bench', x: 1050, y: 630, w: 180, h: 65, label: '🪑 휴식 벤치 앉기', color: '#10b981' }
+        ]
+      },
+      2: {
+        name: '2F 오락실·휴게실',
+        bgColor: '#1e1b4b',
+        rooms: [
+          { name: '🕹️ 메인 아케이드 오락실', x: 40, y: 40, w: 860, h: 820, floor: '#312e81', tile: '#3730a3' },
+          { name: '☕ 아늑한 휴게실', x: 920, y: 40, w: 440, h: 820, floor: '#fde68a', tile: '#fef3c7' }
+        ],
+        walls: [
+          { x: 0, y: 0, w: 1400, h: 40 },
+          { x: 0, y: 860, w: 1400, h: 40 },
+          { x: 0, y: 0, w: 40, h: 900 },
+          { x: 1360, y: 0, w: 40, h: 900 },
+          // Divider between Arcade and Lounge (door gap y=380..520)
+          { x: 900, y: 40, w: 20, h: 340 },
+          { x: 900, y: 520, w: 20, h: 340 }
+        ],
+        interactables: [
+          { id: 'stairs_2_1', type: 'stairs', targetFloor: 1, targetX: 700, targetY: 160, x: 640, y: 60, w: 120, h: 70, label: '🔽 1층 로비로 내려가기', color: '#6366f1' },
+          { id: 'stairs_2_3', type: 'stairs', targetFloor: 3, targetX: 700, targetY: 160, x: 470, y: 60, w: 120, h: 70, label: '🔼 3층 교실·게시판으로 올라가기', color: '#8b5cf6' },
+          // 4 Arcade Cabinets
+          { id: 'arcade_omok', type: 'minigame', gameKey: 'omok', x: 110, y: 220, w: 110, h: 95, label: '⚫⚪ [오목] 2인 대전기', color: '#f59e0b' },
+          { id: 'arcade_pong', type: 'minigame', gameKey: 'pong', x: 310, y: 220, w: 110, h: 95, label: '🏓 [픽셀 핑퐁] 2인 대전기', color: '#10b981' },
+          { id: 'arcade_duel', type: 'minigame', gameKey: 'duel', x: 110, y: 540, w: 110, h: 95, label: '🤠 [총잡이 반응대결] 게임기', color: '#ef4444' },
+          { id: 'arcade_memory', type: 'minigame', gameKey: 'memory', x: 310, y: 540, w: 110, h: 95, label: '🃏 [카드 짝맞추기] 게임기', color: '#ec4899' },
+          // Lounge items
+          { id: 'vending_machine', type: 'vending', x: 1000, y: 90, w: 90, h: 80, label: '🥤 음료 자판기 (10코인)', color: '#3b82f6' },
+          { id: 'lounge_sofa_1', type: 'sofa', x: 1030, y: 310, w: 200, h: 80, label: '🛋️ 푹신한 소파 앉기', color: '#f43f5e' },
+          { id: 'lounge_sofa_2', type: 'sofa', x: 1030, y: 580, w: 200, h: 80, label: '🛋️ 푹신한 소파 앉기', color: '#f43f5e' }
+        ]
+      },
+      3: {
+        name: '3F 교실·컴퓨터실·중앙 게시판',
+        bgColor: '#1f2937',
+        rooms: [
+          { name: '📋 3층 중앙 복도 & 게시판', x: 480, y: 40, w: 440, h: 820, floor: '#e2e8f0', tile: '#cbd5e1' },
+          { name: '🏫 3-1반 교실', x: 40, y: 40, w: 440, h: 820, floor: '#fef3c7', tile: '#fde68a' },
+          { name: '💻 컴퓨터실', x: 920, y: 40, w: 440, h: 820, floor: '#dbeafe', tile: '#bfdbfe' }
+        ],
+        walls: [
+          { x: 0, y: 0, w: 1400, h: 40 },
+          { x: 0, y: 860, w: 1400, h: 40 },
+          { x: 0, y: 0, w: 40, h: 900 },
+          { x: 1360, y: 0, w: 40, h: 900 },
+          // Left wall (Classroom door at y=380..520)
+          { x: 470, y: 40, w: 20, h: 340 },
+          { x: 470, y: 520, w: 20, h: 340 },
+          // Right wall (Computer lab door at y=380..520)
+          { x: 910, y: 40, w: 20, h: 340 },
+          { x: 910, y: 520, w: 20, h: 340 }
+        ],
+        interactables: [
+          { id: 'stairs_3_2', type: 'stairs', targetFloor: 2, targetX: 530, targetY: 160, x: 640, y: 60, w: 120, h: 70, label: '🔽 2층 오락실로 내려가기', color: '#6366f1' },
+          { id: 'tag_board', type: 'tag_board', x: 600, y: 370, w: 200, h: 85, label: '🏃 [중앙 게시판] 술래잡기 시작!', color: '#f43f5e' },
+          { id: 'blackboard', type: 'blackboard', x: 120, y: 75, w: 260, h: 55, label: '🖍️ 칠판에 글씨 쓰기', color: '#065f46' },
+          { id: 'class_desk_1', type: 'desk', x: 120, y: 270, w: 100, h: 65, label: '🪑 학생 책상 앉기', color: '#d97706' },
+          { id: 'class_desk_2', type: 'desk', x: 280, y: 270, w: 100, h: 65, label: '🪑 학생 책상 앉기', color: '#d97706' },
+          { id: 'class_desk_3', type: 'desk', x: 120, y: 560, w: 100, h: 65, label: '🪑 학생 책상 앉기', color: '#d97706' },
+          { id: 'class_desk_4', type: 'desk', x: 280, y: 560, w: 100, h: 65, label: '🪑 학생 책상 앉기', color: '#d97706' },
+          { id: 'pc_station_1', type: 'pc_hack', x: 1010, y: 210, w: 110, h: 75, label: '💻 해킹 코딩 미니게임 (+코인)', color: '#2563eb' },
+          { id: 'pc_station_2', type: 'pc_hack', x: 1180, y: 210, w: 110, h: 75, label: '💻 해킹 코딩 미니게임 (+코인)', color: '#2563eb' },
+          { id: 'pc_station_3', type: 'pc_hack', x: 1010, y: 560, w: 110, h: 75, label: '💻 해킹 코딩 미니게임 (+코인)', color: '#2563eb' },
+          { id: 'pc_station_4', type: 'pc_hack', x: 1180, y: 560, w: 110, h: 75, label: '💻 해킹 코딩 미니게임 (+코인)', color: '#2563eb' }
+        ]
+      }
+    };
+
+    const SECRET_FIFTH_PC = {
+      id: 'pc_station_secret_5',
+      type: 'secret_pc',
+      x: 1095,
+      y: 385,
+      w: 115,
+      h: 78,
+      label: '⚡ [의문의 5번째 PC] 해킹하기!',
+      color: '#f59e0b'
+    };
+
+    const PICNIC_SPOT_OBJ = {
+      id: 'plaza_picnic_mat',
+      type: 'picnic_mat',
+      x: 560,
+      y: 380,
+      w: 280,
+      h: 170,
+      label: '🧺 야외 피크닉 돗자리 (앉아서 휴식 & 간식)',
+      color: '#f43f5e'
+    };
+
+    // =========================================================================
+    // 3. LOCAL PLAYER STATE & PERSISTENCE
+    // =========================================================================
+    const savedProfile = JSON.parse(localStorage.getItem('pixelArcadeProfile') || 'null');
+    const state = {
+      playerId: 'p_' + Math.random().toString(36).substring(2, 10),
+      nickname: savedProfile?.nickname || '픽셀유저' + Math.floor(100 + Math.random() * 900),
+      avatarMode: savedProfile?.avatarMode || 'draw', // 'draw' | 'image' | 'parts'
+      customGrid16: savedProfile?.customGrid16 || createTemplateGrid16('boy'),
+      customImageData: savedProfile?.customImageData || null,
+      avatar: savedProfile?.avatar || {
+        skin: SKIN_COLORS[0],
+        hairStyle: 0,
+        hairColor: HAIR_COLORS[0],
+        topColor: TOP_COLORS[0],
+        bottomColor: BOT_COLORS[0]
+      },
+      coins: typeof savedProfile?.coins === 'number' ? savedProfile.coins : 150,
+      inventory: savedProfile?.inventory || [], // array of item/food ids
+      equipped: savedProfile?.equipped || { hat: null, face: null, back: null, aura: null },
+      activeHandItem: null, // item id selected from bag to use on [Interact]
+
+      // World state
+      roomCode: null,
+      inGame: false,
+      floor: 1,
+      x: 700,
+      y: 260,
+      dir: 'down',
+      walkFrame: 0,
+      sitting: false,
+      eatingFood: null, // { icon, until }
+      chatBubble: null, // { text, until }
+
+      // Multiplayer & Bots
+      remotePlayers: {}, // id -> player obj
+      bots: {}, // id -> bot obj
+      particles: [], // visual effects (fireworks, hearts, water)
+      blackboardText: '오늘도 즐거운 픽셀 아케이드 빌딩! 🎉',
+
+      // Active Match / Tag State
+      tagGame: null, // { active, itId, endTime, caughtIds: [] }
+      activeArcadeSession: null, // { id, gameKey, p1, p2, status, gameState }
+      nearestInteractable: null,
+
+      // 10% Secret 5th PC & Outer Plaza 300-Kill Survival + Picnic Unlock
+      hasSecretFifthPc: false,
+      picnicUnlocked: Boolean(savedProfile?.picnicUnlocked),
+      plazaGame: {
+        active: false,
+        pausedForSkill: false,
+        hp: 100,
+        maxHp: 100,
+        score: 0,
+        targetKills: 300,
+        gems: 0,
+        nextLevelGems: 5,
+        level: 1,
+        skills: {
+          shotCount: 1,
+          drones: 0,
+          shurikens: 0,
+          fireRateMult: 1,
+          magnetRange: 95
+        },
+        droneAngle: 0,
+        droneFireTimer: 0,
+        shurikenAngle: 0,
+        gemDrops: [],
+        monsters: [],
+        projectiles: [],
+        spawnTimer: 0,
+        fireCooldown: 0
+      }
+    };
+
+    function syncPicnicPlazaAccess() {
+      const f0List = FLOORS[0].interactables;
+      const f1List = FLOORS[1].interactables;
+
+      // Enable picnic mat on 0F once 300 enemies are defeated
+      if (state.picnicUnlocked && !f0List.some(o => o.id === PICNIC_SPOT_OBJ.id)) {
+        f0List.push({ ...PICNIC_SPOT_OBJ });
+      }
+      // Also allow walking out to 0F Outer Plaza anytime from 1F lobby door once unlocked!
+      if (state.picnicUnlocked && !f1List.some(o => o.id === 'door_1_0_picnic')) {
+        f1List.push({
+          id: 'door_1_0_picnic',
+          type: 'stairs',
+          targetFloor: 0,
+          targetX: 700,
+          targetY: 160,
+          x: 630,
+          y: 785,
+          w: 140,
+          h: 65,
+          label: '🧺 야외 피크닉 광장 나가기',
+          color: '#10b981'
+        });
+      }
+    }
+    syncPicnicPlazaAccess();
+
+    function rollSecretFifthPc() {
+      const f3List = FLOORS[3].interactables;
+      const existingIdx = f3List.findIndex(o => o.id === SECRET_FIFTH_PC.id);
+      if (existingIdx !== -1) f3List.splice(existingIdx, 1);
+
+      // 10% chance when entering 3F
+      state.hasSecretFifthPc = Math.random() < 0.10;
+      if (state.hasSecretFifthPc) {
+        f3List.push({ ...SECRET_FIFTH_PC });
+        showToast('⚡ [히든 이벤트!] 3층 컴퓨터실에 의문의 5번째 컴퓨터가 나타났습니다!', 'amber');
+      }
+    }
+
+    function saveLocalProfile() {
+      localStorage.setItem('pixelArcadeProfile', JSON.stringify({
+        nickname: state.nickname,
+        avatarMode: state.avatarMode,
+        customGrid16: state.customGrid16,
+        customImageData: state.customImageData,
+        avatar: state.avatar,
+        coins: state.coins,
+        inventory: state.inventory,
+        equipped: state.equipped,
+        picnicUnlocked: state.picnicUnlocked
+      }));
+      updateHudCoins();
+    }
+
+    // Cache pre-rendered offscreen canvases for 16x16 grids and uploaded images for 60fps performance
+    const spriteCanvasCache = new Map();
+    function getCustomSpriteCanvas(avatarMode, customGrid16, customImageData) {
+      if (avatarMode === 'draw' && Array.isArray(customGrid16)) {
+        const key = 'grid_' + JSON.stringify(customGrid16);
+        if (spriteCanvasCache.has(key)) return spriteCanvasCache.get(key);
+        const off = document.createElement('canvas');
+        off.width = 16;
+        off.height = 16;
+        const octx = off.getContext('2d');
+        for (let r = 0; r < 16; r++) {
+          for (let c = 0; c < 16; c++) {
+            const col = customGrid16[r]?.[c];
+            if (col) {
+              octx.fillStyle = col;
+              octx.fillRect(c, r, 1, 1);
+            }
+          }
+        }
+        spriteCanvasCache.set(key, off);
+        return off;
+      }
+      if (avatarMode === 'image' && customImageData) {
+        if (spriteCanvasCache.has(customImageData)) return spriteCanvasCache.get(customImageData);
+        const img = new Image();
+        img.src = customImageData;
+        spriteCanvasCache.set(customImageData, img);
+        return img;
+      }
+      return null;
+    }
+
+    function addCoins(amount, reason = '') {
+      state.coins = Math.max(0, state.coins + amount);
+      saveLocalProfile();
+      if (amount > 0) {
+        showToast(`🪙 +${amount} 코인 획득! ${reason ? `(${reason})` : ''}`, 'amber');
+      } else if (amount < 0) {
+        showToast(`🪙 ${amount} 코인 사용 ${reason ? `(${reason})` : ''}`, 'slate');
+      }
+    }
+
+    function updateHudCoins() {
+      document.getElementById('hudCoins').textContent = state.coins;
+      const lobbyCoins = document.getElementById('lobbyCoinsDisplay');
+      if (lobbyCoins) lobbyCoins.textContent = state.coins;
+    }
+
+    // =========================================================================
+    // 4. PIXEL ART RENDERING HELPERS (CHARACTER & WORLD)
+    // =========================================================================
+    function drawPixelCharacter(ctx, x, y, avatar, dir = 'down', walkFrame = 0, equipped = {}, options = {}) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+
+      const bob = walkFrame > 0 ? Math.sin(walkFrame * 0.35) * 2.5 : 0;
+      const legOffset = walkFrame > 0 ? Math.sin(walkFrame * 0.35) * 4 : 0;
+
+      // Aura effect
+      if (equipped?.aura === 'fire_aura' || options.isIt) {
+        const pulse = 22 + Math.sin(Date.now() * 0.01) * 4;
+        ctx.fillStyle = options.isIt ? 'rgba(239, 68, 68, 0.35)' : 'rgba(249, 115, 22, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 18, pulse, pulse * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ground Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 18, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Back accessory (Angel Wings)
+      if (equipped?.back === 'wings') {
+        const flap = Math.sin(Date.now() * 0.008) * 3;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-8, -2 + bob);
+        ctx.lineTo(-24, -12 + bob + flap);
+        ctx.lineTo(-20, 4 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(8, -2 + bob);
+        ctx.lineTo(24, -12 + bob + flap);
+        ctx.lineTo(20, 4 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const mode = options.avatarMode || 'parts';
+      const customSprite = getCustomSpriteCanvas(mode, options.customGrid16, options.customImageData);
+
+      if ((mode === 'draw' || mode === 'image') && customSprite) {
+        ctx.save();
+        // Keep uploaded images smooth & crisp, while 16x16 dot art stays sharp pixelated
+        ctx.imageSmoothingEnabled = (mode === 'image');
+        const squashY = options.sitting ? 0.85 : 1;
+        const tilt = walkFrame > 0 ? Math.sin(walkFrame * 0.35) * 0.08 : 0;
+        ctx.translate(0, bob + (options.sitting ? 4 : 0));
+        ctx.rotate(tilt);
+        if (dir === 'left') ctx.scale(-1, squashY);
+        else ctx.scale(1, squashY);
+
+        if (customSprite instanceof HTMLCanvasElement || (customSprite.complete && customSprite.naturalWidth > 0)) {
+          if (mode === 'image') {
+            ctx.drawImage(customSprite, -22, -32, 44, 48);
+          } else {
+            ctx.drawImage(customSprite, -18, -28, 36, 44);
+          }
+        }
+        ctx.restore();
+      } else {
+        // Default Preset Parts Character
+        // Legs / Pants
+        ctx.fillStyle = avatar.bottomColor || UNIFIED_PALETTE[0];
+        if (options.sitting) {
+          ctx.fillRect(-9, 8, 8, 8);
+          ctx.fillRect(1, 8, 8, 8);
+        } else {
+          ctx.fillRect(-8, 6 + legOffset * 0.5, 6, 11);
+          ctx.fillRect(2, 6 - legOffset * 0.5, 6, 11);
+        }
+
+        // Torso / Shirt
+        ctx.fillStyle = avatar.topColor || '#3b82f6';
+        ctx.fillRect(-10, -7 + bob, 20, 14);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-10, -7 + bob, 20, 14);
+
+        // Arms
+        ctx.fillStyle = avatar.skin || '#ffdbac';
+        ctx.fillRect(-14, -5 + bob - legOffset * 0.4, 4, 10);
+        ctx.fillRect(10, -5 + bob + legOffset * 0.4, 4, 10);
+
+        // Head
+        ctx.fillStyle = avatar.skin || '#ffdbac';
+        ctx.fillRect(-11, -26 + bob, 22, 19);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-11, -26 + bob, 22, 19);
+
+        // Eyes
+        ctx.fillStyle = '#0f172a';
+        if (dir !== 'up') {
+          const eyeShift = dir === 'left' ? -3 : dir === 'right' ? 3 : 0;
+          ctx.fillRect(-6 + eyeShift, -17 + bob, 3, 4);
+          ctx.fillRect(3 + eyeShift, -17 + bob, 3, 4);
+        }
+
+        // Hair
+        ctx.fillStyle = avatar.hairColor || UNIFIED_PALETTE[0];
+        const hs = avatar.hairStyle || 0;
+        ctx.fillRect(-12, -29 + bob, 24, 6);
+        if (hs === 0) {
+          ctx.fillRect(-12, -25 + bob, 3, 8);
+          ctx.fillRect(9, -25 + bob, 3, 8);
+        } else if (hs === 1) {
+          ctx.fillRect(-10, -34 + bob, 5, 6);
+          ctx.fillRect(-2, -36 + bob, 5, 8);
+          ctx.fillRect(6, -34 + bob, 5, 6);
+        } else if (hs === 2) {
+          ctx.fillRect(-16, -24 + bob, 4, 13);
+          ctx.fillRect(12, -24 + bob, 4, 13);
+        } else if (hs === 3) {
+          ctx.fillRect(-13, -25 + bob, 4, 18);
+          ctx.fillRect(9, -25 + bob, 4, 18);
+        }
+      }
+
+      // Sunglasses (Works on both custom & parts characters!)
+      if (equipped?.face === 'sunglasses' && dir !== 'up') {
+        const eyeShift = dir === 'left' ? -2 : dir === 'right' ? 2 : 0;
+        ctx.fillStyle = '#090a0f';
+        ctx.fillRect(-9 + eyeShift, -18 + bob, 8, 5);
+        ctx.fillRect(1 + eyeShift, -18 + bob, 8, 5);
+        ctx.fillRect(-1 + eyeShift, -17 + bob, 2, 2);
+      }
+
+      // Hat accessory (Works on both custom & parts characters!)
+      if (equipped?.hat === 'crown') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-8, -36 + bob, 16, 6);
+        ctx.fillRect(-8, -40 + bob, 3, 4);
+        ctx.fillRect(-1.5, -41 + bob, 3, 5);
+        ctx.fillRect(5, -40 + bob, 3, 4);
+      } else if (equipped?.hat === 'bunny') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-7, -42 + bob, 4, 12);
+        ctx.fillRect(3, -42 + bob, 4, 12);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-6, -40 + bob, 2, 8);
+        ctx.fillRect(4, -40 + bob, 2, 8);
+      }
+
+      // Eating food icon in hand
+      if (options.eatingIcon) {
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(options.eatingIcon, 14, -4 + bob);
+      }
+
+      // Nickname Tag
+      if (options.nickname) {
+        ctx.font = 'bold 12px DungGeunMo, sans-serif';
+        ctx.textAlign = 'center';
+        const tagText = options.isIt ? `👹 [술래] ${options.nickname}` : options.nickname;
+        const tw = ctx.measureText(tagText).width + 10;
+        ctx.fillStyle = options.isIt ? 'rgba(220, 38, 38, 0.9)' : 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(-tw / 2, 23, tw, 16);
+        ctx.fillStyle = options.isIt ? '#fef08a' : '#f8fafc';
+        ctx.fillText(tagText, 0, 35);
+      }
+
+      // Chat Bubble above head
+      if (options.chatText) {
+        ctx.font = '12px DungGeunMo, sans-serif';
+        ctx.textAlign = 'center';
+        const bw = Math.min(200, Math.max(40, ctx.measureText(options.chatText).width + 16));
+        const bh = 24;
+        const by = -66 + bob;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-bw / 2, by, bw, bh);
+        ctx.strokeRect(-bw / 2, by, bw, bh);
+        // Little pointer
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-3, by + bh, 6, 4);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(options.chatText, 0, by + 16);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. LOBBY UI SETUP, 16x16 PIXEL EDITOR, IMAGE UPLOAD & PREVIEW LOOP
+    // =========================================================================
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    const editorCanvas = document.getElementById('pixelEditorCanvas');
+    const editorCtx = editorCanvas.getContext('2d');
+
+    const editorState = {
+      tool: 'pencil', // 'pencil' | 'bucket' | 'eraser'
+      color: '#3b82f6',
+      mirrorX: false,
+      isDrawing: false,
+      history: []
+    };
+
+    function pushEditorHistory() {
+      editorState.history.push(JSON.stringify(state.customGrid16));
+      if (editorState.history.length > 25) editorState.history.shift();
+    }
+
+    function renderPixelEditorGrid() {
+      const cell = 16; // 256 / 16 = 16px per cell
+      editorCtx.clearRect(0, 0, 256, 256);
+
+      // White & light-gray checkerboard background so black & dark colors stand out clearly
+      for (let r = 0; r < 16; r++) {
+        for (let c = 0; c < 16; c++) {
+          editorCtx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#e2e8f0';
+          editorCtx.fillRect(c * cell, r * cell, cell, cell);
+          const col = state.customGrid16[r][c];
+          if (col) {
+            editorCtx.fillStyle = col;
+            editorCtx.fillRect(c * cell, r * cell, cell, cell);
+          }
+        }
+      }
+
+      // Grid lines
+      editorCtx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+      editorCtx.lineWidth = 1;
+      for (let i = 0; i <= 16; i++) {
+        editorCtx.beginPath();
+        editorCtx.moveTo(i * cell, 0);
+        editorCtx.lineTo(i * cell, 256);
+        editorCtx.stroke();
+
+        editorCtx.beginPath();
+        editorCtx.moveTo(0, i * cell);
+        editorCtx.lineTo(256, i * cell);
+        editorCtx.stroke();
+      }
+
+      // Center mirror guide line
+      if (editorState.mirrorX) {
+        editorCtx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        editorCtx.lineWidth = 2;
+        editorCtx.beginPath();
+        editorCtx.moveTo(128, 0);
+        editorCtx.lineTo(128, 256);
+        editorCtx.stroke();
+      }
+    }
+
+    function floodFill16(r, c, targetColor, replacementColor) {
+      if (targetColor === replacementColor) return;
+      const stack = [[r, c]];
+      while (stack.length > 0) {
+        const [cr, cc] = stack.pop();
+        if (cr < 0 || cr >= 16 || cc < 0 || cc >= 16) continue;
+        if (state.customGrid16[cr][cc] !== targetColor) continue;
+        state.customGrid16[cr][cc] = replacementColor;
+        stack.push([cr + 1, cc], [cr - 1, cc], [cr, cc + 1], [cr, cc - 1]);
+      }
+    }
+
+    function applyEditorAtEvent(e) {
+      const rect = editorCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const c = Math.floor(((clientX - rect.left) / rect.width) * 16);
+      const r = Math.floor(((clientY - rect.top) / rect.height) * 16);
+      if (r < 0 || r >= 16 || c < 0 || c >= 16) return;
+
+      state.avatarMode = 'draw';
+      updateStudioModeLabel();
+
+      if (editorState.tool === 'bucket') {
+        const target = state.customGrid16[r][c];
+        const fillCol = editorState.color;
+        floodFill16(r, c, target, fillCol);
+      } else {
+        const val = editorState.tool === 'eraser' ? null : editorState.color;
+        state.customGrid16[r][c] = val;
+        if (editorState.mirrorX) {
+          state.customGrid16[r][15 - c] = val;
+        }
+      }
+      renderPixelEditorGrid();
+    }
+
+    editorCanvas.addEventListener('mousedown', (e) => {
+      pushEditorHistory();
+      editorState.isDrawing = true;
+      applyEditorAtEvent(e);
+    });
+    editorCanvas.addEventListener('mousemove', (e) => {
+      if (editorState.isDrawing && editorState.tool !== 'bucket') applyEditorAtEvent(e);
+    });
+    window.addEventListener('mouseup', () => { editorState.isDrawing = false; });
+
+    editorCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      pushEditorHistory();
+      editorState.isDrawing = true;
+      applyEditorAtEvent(e);
+    }, { passive: false });
+    editorCanvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (editorState.isDrawing && editorState.tool !== 'bucket') applyEditorAtEvent(e);
+    }, { passive: false });
+    window.addEventListener('touchend', () => { editorState.isDrawing = false; });
+
+    // Palette setup
+    function renderEditorPalette() {
+      const palEl = document.getElementById('editorPaletteGrid');
+      palEl.innerHTML = '';
+      EDITOR_PALETTE.forEach(col => {
+        const btn = document.createElement('button');
+        btn.className = `h-6 border-2 ${col === editorState.color ? 'border-amber-300 scale-110' : 'border-slate-950'}`;
+        btn.style.backgroundColor = col;
+        btn.onclick = () => {
+          editorState.color = col;
+          if (editorState.tool === 'eraser') setEditorTool('pencil');
+          renderEditorPalette();
+        };
+        palEl.appendChild(btn);
+      });
+    }
+
+    function setEditorTool(t) {
+      editorState.tool = t;
+      document.getElementById('toolPencilBtn').classList.toggle('pixel-btn-slate', t !== 'pencil');
+      document.getElementById('toolBucketBtn').classList.toggle('pixel-btn-slate', t !== 'bucket');
+      document.getElementById('toolEraserBtn').classList.toggle('pixel-btn-slate', t !== 'eraser');
+    }
+    document.getElementById('toolPencilBtn').onclick = () => setEditorTool('pencil');
+    document.getElementById('toolBucketBtn').onclick = () => setEditorTool('bucket');
+    document.getElementById('toolEraserBtn').onclick = () => setEditorTool('eraser');
+
+    document.getElementById('customColorPicker').oninput = (e) => {
+      editorState.color = e.target.value;
+      if (editorState.tool === 'eraser') setEditorTool('pencil');
+      renderEditorPalette();
+    };
+
+    document.getElementById('toggleMirrorBtn').onclick = (e) => {
+      editorState.mirrorX = !editorState.mirrorX;
+      e.target.textContent = `🪞 대칭: ${editorState.mirrorX ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('pixel-btn-amber', editorState.mirrorX);
+      e.target.classList.toggle('pixel-btn-slate', !editorState.mirrorX);
+      renderPixelEditorGrid();
+    };
+
+    document.getElementById('undoPixelBtn').onclick = () => {
+      if (editorState.history.length > 0) {
+        state.customGrid16 = JSON.parse(editorState.history.pop());
+        renderPixelEditorGrid();
+      }
+    };
+
+    document.getElementById('clearPixelBtn').onclick = () => {
+      pushEditorHistory();
+      state.customGrid16 = createEmptyGrid16();
+      state.avatarMode = 'draw';
+      updateStudioModeLabel();
+      renderPixelEditorGrid();
+    };
+
+    window.loadPixelTemplate = function(type) {
+      pushEditorHistory();
+      state.customGrid16 = createTemplateGrid16(type);
+      state.avatarMode = 'draw';
+      updateStudioModeLabel();
+      renderPixelEditorGrid();
+    };
+
+    // Image Upload Handler (Use Original High-Res Image Directly, Not Pixelated!)
+    let lastUploadedFile = null;
+    function processUploadedImage(file) {
+      if (!file) return;
+      lastUploadedFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const removeBg = document.getElementById('removeBgUploadChk').checked;
+          const maxDim = 160;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+
+          const tmp = document.createElement('canvas');
+          tmp.width = w;
+          tmp.height = h;
+          const tctx = tmp.getContext('2d');
+          tctx.imageSmoothingEnabled = true;
+          tctx.drawImage(img, 0, 0, w, h);
+
+          if (removeBg) {
+            const imgData = tctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const bgR = d[0], bgG = d[1], bgB = d[2];
+            for (let i = 0; i < d.length; i += 4) {
+              const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
+              if (dist < 42) d[i + 3] = 0;
+            }
+            tctx.putImageData(imgData, 0, 0);
+          }
+
+          state.customImageData = tmp.toDataURL('image/png');
+          state.avatarMode = 'image';
+          document.getElementById('uploadStatusMsg').textContent = '✅ 원본 이미지가 캐릭터로 적용되었습니다!';
+          updateStudioModeLabel();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('avatarImageInput').onchange = (e) => processUploadedImage(e.target.files[0]);
+    document.getElementById('removeBgUploadChk').onchange = () => { if (lastUploadedFile) processUploadedImage(lastUploadedFile); };
+
+    // Studio Tab Switching
+    function switchStudioTab(tab) {
+      document.getElementById('studioDrawPanel').classList.toggle('hidden', tab !== 'draw');
+      document.getElementById('studioUploadPanel').classList.toggle('hidden', tab !== 'image');
+      document.getElementById('studioPartsPanel').classList.toggle('hidden', tab !== 'parts');
+
+      document.getElementById('tabDrawBtn').classList.toggle('pixel-btn-slate', tab !== 'draw');
+      document.getElementById('tabUploadBtn').classList.toggle('pixel-btn-slate', tab !== 'image');
+      document.getElementById('tabPartsBtn').classList.toggle('pixel-btn-slate', tab !== 'parts');
+
+      if (tab === 'parts') state.avatarMode = 'parts';
+      else if (tab === 'draw') state.avatarMode = 'draw';
+      else if (tab === 'image') state.avatarMode = 'image';
+      updateStudioModeLabel();
+    }
+
+    function updateStudioModeLabel() {
+      const map = { draw: '16×16 도트 캐릭터', image: '원본 이미지 캐릭터', parts: '파츠 조합 캐릭터' };
+      document.getElementById('currentAvatarModeLabel').textContent = `현재 적용: ${map[state.avatarMode] || '도트 캐릭터'}`;
+    }
+
+    document.getElementById('tabDrawBtn').onclick = () => switchStudioTab('draw');
+    document.getElementById('tabUploadBtn').onclick = () => switchStudioTab('image');
+    document.getElementById('tabPartsBtn').onclick = () => switchStudioTab('parts');
+
+    function renderLobbySwatches() {
+      const makeSwatches = (containerId, colors, currentVal, onSelect) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = '';
+        el.className = 'flex flex-wrap gap-1 justify-end max-w-[260px]';
+        colors.forEach(col => {
+          const btn = document.createElement('button');
+          btn.className = `w-5 h-5 border-2 ${col.toLowerCase() === (currentVal || '').toLowerCase() ? 'border-amber-300 scale-110' : 'border-slate-950'}`;
+          btn.style.backgroundColor = col;
+          btn.onclick = () => {
+            state.avatarMode = 'parts';
+            updateStudioModeLabel();
+            onSelect(col);
+            renderLobbySwatches();
+          };
+          el.appendChild(btn);
+        });
+      };
+
+      makeSwatches('skinColorGroup', SKIN_COLORS, state.avatar.skin, c => state.avatar.skin = c);
+      makeSwatches('hairColorGroup', HAIR_COLORS, state.avatar.hairColor, c => state.avatar.hairColor = c);
+      makeSwatches('topColorGroup', TOP_COLORS, state.avatar.topColor, c => state.avatar.topColor = c);
+      makeSwatches('bottomColorGroup', BOT_COLORS, state.avatar.bottomColor, c => state.avatar.bottomColor = c);
+
+      document.querySelectorAll('.hair-btn').forEach(btn => {
+        const idx = Number(btn.dataset.hair);
+        if (idx === state.avatar.hairStyle) {
+          btn.classList.remove('pixel-btn-slate');
+        } else {
+          btn.classList.add('pixel-btn-slate');
+        }
+      });
+    }
+
+    document.querySelectorAll('.hair-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.avatarMode = 'parts';
+        updateStudioModeLabel();
+        state.avatar.hairStyle = Number(btn.dataset.hair);
+        renderLobbySwatches();
+      };
+    });
+
+    document.getElementById('nicknameInput').value = state.nickname;
+    updateHudCoins();
+    renderLobbySwatches();
+    renderEditorPalette();
+    renderPixelEditorGrid();
+    switchStudioTab(state.avatarMode === 'parts' ? 'parts' : state.avatarMode === 'image' ? 'image' : 'draw');
+
+    function animateLobbyPreview() {
+      if (!state.inGame) {
+        previewCtx.clearRect(0, 0, 128, 128);
+        previewCtx.save();
+        previewCtx.scale(2, 2);
+        drawPixelCharacter(previewCtx, 32, 44, state.avatar, 'down', Date.now() * 0.015, state.equipped, {
+          avatarMode: state.avatarMode,
+          customGrid16: state.customGrid16,
+          customImageData: state.customImageData
+        });
+        previewCtx.restore();
+      }
+      requestAnimationFrame(animateLobbyPreview);
+    }
+    animateLobbyPreview();
+
+    // =========================================================================
+    // 6. MULTIPLAYER ROOM & REALTIME SYNC (FIRESTORE + LOCAL BOT ENGINE)
+    // =========================================================================
+    let unsubPlayers = null;
+    let unsubChat = null;
+    let unsubRoom = null;
+    let unsubGames = null;
+    let syncInterval = null;
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = '';
+      for (let i = 0; i < 5; i++) res += chars[Math.floor(Math.random() * chars.length)];
+      return res;
+    }
+
+    async function enterBuilding(roomCode, isHost = false) {
+      const nickInput = document.getElementById('nicknameInput').value.trim();
+      state.nickname = nickInput || state.nickname;
+      saveLocalProfile();
+
+      const statusEl = document.getElementById('lobbyStatusText');
+      statusEl.textContent = '빌딩에 접속하는 중...';
+      await firebaseInitPromise;
+
+      state.roomCode = roomCode.toUpperCase();
+      state.inGame = true;
+      state.floor = 1;
+      state.x = 700;
+      state.y = 260;
+
+      document.getElementById('hudRoomCode').textContent = state.roomCode;
+      document.getElementById('lobbyScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      resizeWorldCanvas();
+
+      appendChatMessage('시스템', `🏢 '${state.roomCode}' 빌딩에 입장했습니다! 친구에게 방 코드를 공유하세요.`, true);
+
+      if (isFirebaseReady && db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode);
+          if (isHost) {
+            await setDoc(roomRef, {
+              code: state.roomCode,
+              createdAt: Date.now(),
+              blackboardText: state.blackboardText,
+              tagGame: { active: false, itId: null, endTime: 0, caughtIds: [] }
+            }, { merge: true });
+          } else {
+            const snap = await getDoc(roomRef);
+            if (!snap.exists()) {
+              await setDoc(roomRef, {
+                code: state.roomCode,
+                createdAt: Date.now(),
+                blackboardText: state.blackboardText,
+                tagGame: { active: false, itId: null, endTime: 0, caughtIds: [] }
+              });
+            }
+          }
+
+          setupFirestoreListeners();
+          await pushMyPlayerState();
+          syncInterval = setInterval(pushMyPlayerState, 160);
+        } catch (e) {
+          console.error("Room sync error:", e);
+          showToast('오프라인/로컬 모드로 실행됩니다. 🤖 AI 친구 버튼을 눌러보세요!', 'amber');
+        }
+      } else {
+        showToast('로컬 모드로 입장했습니다! 상단의 [🤖 AI 친구]를 소환해 함께 놀아보세요!', 'amber');
+      }
+    }
+
+    function setupFirestoreListeners() {
+      if (!isFirebaseReady || !db || !state.roomCode) return;
+
+      // 1. Room metadata (Blackboard, Tag Game)
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode);
+      unsubRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.blackboardText) state.blackboardText = data.blackboardText;
+        if (data.tagGame) {
+          const prevActive = state.tagGame?.active;
+          state.tagGame = data.tagGame;
+          if (!prevActive && data.tagGame.active) {
+            showToast('🏃 건물 전체 술래잡기가 시작되었습니다! (60초)', 'rose');
+          }
+        }
+        if (data.plazaEvent && data.plazaEvent.active && !state.plazaGame.active) {
+          startOuterPlazaGame(false);
+        }
+        if (data.picnicUnlocked && !state.picnicUnlocked) {
+          state.picnicUnlocked = true;
+          syncPicnicPlazaAccess();
+          saveLocalProfile();
+        }
+      }, err => console.warn(err));
+
+      // 2. Players in room
+      const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_players`);
+      unsubPlayers = onSnapshot(playersCol, (snapshot) => {
+        const now = Date.now();
+        const nextRemote = {};
+        snapshot.forEach(docSnap => {
+          const p = docSnap.data();
+          if (p.id !== state.playerId && (now - (p.updatedAt || 0) < 25000)) {
+            if (typeof p.customGrid16 === 'string') {
+              try { p.customGrid16 = JSON.parse(p.customGrid16); } catch (e) {}
+            }
+            nextRemote[p.id] = p;
+          }
+        });
+        state.remotePlayers = nextRemote;
+        updatePlayerCountHud();
+      }, err => console.warn(err));
+
+      // 3. Chat messages
+      const chatCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_chat`);
+      const seenChatIds = new Set();
+      unsubChat = onSnapshot(chatCol, (snapshot) => {
+        const msgs = [];
+        snapshot.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+        msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        msgs.slice(-25).forEach(m => {
+          if (!seenChatIds.has(m.id)) {
+            seenChatIds.add(m.id);
+            if (Date.now() - (m.ts || 0) < 15000) {
+              appendChatMessage(m.sender, m.text, m.isSystem);
+              if (m.senderId && m.senderId !== state.playerId && state.remotePlayers[m.senderId]) {
+                state.remotePlayers[m.senderId].chatBubble = { text: m.text, until: Date.now() + 4000 };
+              }
+            }
+          }
+        });
+      }, err => console.warn(err));
+
+      // 4. Arcade Mini-game sessions
+      const gamesCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_games`);
+      unsubGames = onSnapshot(gamesCol, (snapshot) => {
+        snapshot.forEach(d => {
+          const g = { id: d.id, ...d.data() };
+          if (g.status === 'waiting' && g.p1 !== state.playerId && !state.activeArcadeSession) {
+            // Notify if someone is waiting at an arcade machine
+            if (!g._notified) {
+              g._notified = true;
+              showToast(`🕹️ ${g.p1Name}님이 2층 오락실에서 [${getGameTitle(g.gameKey)}] 상대를 기다립니다!`, 'amber');
+            }
+          }
+          if (state.activeArcadeSession && state.activeArcadeSession.id === g.id) {
+            state.activeArcadeSession = g;
+            renderActiveArcadeModal();
+          }
+        });
+      }, err => console.warn(err));
+    }
+
+    async function pushMyPlayerState() {
+      if (!isFirebaseReady || !db || !state.roomCode || !state.inGame) return;
+      try {
+        const pRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_players`, state.playerId);
+        await setDoc(pRef, {
+          id: state.playerId,
+          nickname: state.nickname,
+          avatarMode: state.avatarMode,
+          customGrid16: state.avatarMode === 'draw' ? JSON.stringify(state.customGrid16) : null,
+          customImageData: state.avatarMode === 'image' ? state.customImageData : null,
+          avatar: state.avatar,
+          equipped: state.equipped,
+          floor: state.floor,
+          x: Math.round(state.x),
+          y: Math.round(state.y),
+          dir: state.dir,
+          walkFrame: Math.round(state.walkFrame),
+          sitting: state.sitting,
+          eatingIcon: (state.eatingFood && state.eatingFood.until > Date.now()) ? state.eatingFood.icon : null,
+          updatedAt: Date.now()
+        });
+      } catch (e) {
+        // silent fail on network blip
+      }
+    }
+
+    async function leaveBuilding() {
+      if (syncInterval) clearInterval(syncInterval);
+      if (unsubPlayers) unsubPlayers();
+      if (unsubChat) unsubChat();
+      if (unsubRoom) unsubRoom();
+      if (unsubGames) unsubGames();
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_players`, state.playerId));
+        } catch (e) {}
+      }
+      state.inGame = false;
+      state.roomCode = null;
+      state.remotePlayers = {};
+      state.bots = {};
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('lobbyScreen').classList.remove('hidden');
+      document.getElementById('lobbyStatusText').textContent = '';
+    }
+
+    document.getElementById('createRoomBtn').onclick = () => enterBuilding(generateRoomCode(), true);
+    document.getElementById('joinRoomBtn').onclick = () => {
+      const code = document.getElementById('roomCodeInput').value.trim();
+      if (code.length < 3) {
+        document.getElementById('lobbyStatusText').textContent = '⚠️ 방 코드를 3자리 이상 입력해 주세요!';
+        return;
+      }
+      enterBuilding(code, false);
+    };
+    document.getElementById('leaveRoomBtn').onclick = leaveBuilding;
+
+    document.getElementById('copyRoomBtn').onclick = () => {
+      if (!state.roomCode) return;
+      navigator.clipboard?.writeText(state.roomCode);
+      showToast(`📋 방 코드 [${state.roomCode}]가 복사되었습니다!`, 'emerald');
+    };
+
+    function updatePlayerCountHud() {
+      const total = 1 + Object.keys(state.remotePlayers).length + Object.keys(state.bots).length;
+      document.getElementById('hudPlayerCount').textContent = total;
+    }
+
+    // =========================================================================
+    // 12. 3F CENTRAL BULLETIN BOARD: BUILDING-WIDE TAG GAME (술래잡기 - 1분 30초)
+    // =========================================================================
+    const TAG_DURATION_MS = 90000; // 1분 30초 (90초)
+
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function openTagBoardModal() {
+      const allParticipants = [
+        { id: state.playerId, nickname: state.nickname },
+        ...Object.values(state.remotePlayers),
+        ...Object.values(state.bots)
+      ];
+
+      const isRunning = state.tagGame?.active;
+      openModal(`
+        <h2 class="text-lg font-bold text-rose-400 mb-2">🏃 3층 중앙 게시판 - 건물 전체 술래잡기</h2>
+        <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+          1층, 2층, 3층 건물 전체를 무대로 펼치는 실시간 술래잡기입니다!<br/>
+          • 제한 시간: <strong>1분 30초 (01:30)</strong> 경과 시 자동 종료!<br/>
+          • 술래는 빨간 오라가 생기며 이동 속도가 빨라집니다. 가까이 다가가 <strong>[E] 키</strong>로 잡으세요!<br/>
+          • 제한 시간 종료 시 도망자 승리 (<strong>+80 코인</strong> 획득)!
+        </p>
+        <div class="bg-[#141722] border-2 border-slate-800 p-3 mb-4 text-xs">
+          <div class="text-amber-300 font-bold mb-1">현재 빌딩 내 참가 가능 인원 (${allParticipants.length}명):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${allParticipants.map(p => `<span class="bg-slate-800 px-2 py-0.5 border border-slate-600">${escapeHtml(p.nickname)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-2 text-xs">닫기</button>
+          ${isRunning
+            ? `<button onclick="window.endTagGame(true)" class="pixel-btn pixel-btn-rose px-4 py-2 text-xs font-bold">술래잡기 강제 종료</button>`
+            : `<button onclick="window.startTagGame()" class="pixel-btn pixel-btn-rose px-4 py-2 text-xs font-bold">🔥 1분 30초 술래잡기 시작!</button>`
+          }
+        </div>
+      `);
+    }
+
+    window.startTagGame = async function() {
+      const allParticipants = [
+        { id: state.playerId, nickname: state.nickname },
+        ...Object.values(state.remotePlayers),
+        ...Object.values(state.bots)
+      ];
+      if (allParticipants.length < 2) {
+        showToast('⚠️ 최소 2명 이상 필요합니다! 상단의 [🤖 AI 친구]를 먼저 소환해 보세요.', 'amber');
+        return;
+      }
+      const randomIt = allParticipants[Math.floor(Math.random() * allParticipants.length)];
+      const tagData = {
+        active: true,
+        itId: randomIt.id,
+        itName: randomIt.nickname,
+        endTime: Date.now() + TAG_DURATION_MS,
+        caughtIds: []
+      };
+      state.tagGame = tagData;
+      window.closeModal();
+      showToast(`👹 술래는 [${randomIt.nickname}]님! 1분 30초 동안 도망치세요!`, 'rose');
+      sendChat(`🏃 술래잡기 시작 (01:30)! 첫 술래는 [${randomIt.nickname}]!`);
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            tagGame: tagData
+          });
+        } catch (e) {}
+      }
+    };
+
+    async function handleTagCatch(targetPlayer) {
+      if (!state.tagGame?.active) return;
+      // Swap It role on catch!
+      state.tagGame.itId = targetPlayer.id;
+      state.tagGame.itName = targetPlayer.nickname;
+      spawnParticles(targetPlayer.x, targetPlayer.y, 'firework', 20);
+      showToast(`⚡ [${targetPlayer.nickname}]님을 잡았습니다! 이제 술래가 바뀝니다!`, 'amber');
+      sendChat(`⚡ 터치! 이제 [${targetPlayer.nickname}]님이 술래!`);
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            tagGame: state.tagGame
+          });
+        } catch (e) {}
+      }
+    }
+
+    window.endTagGame = async function(manual = false) {
+      if (!state.tagGame?.active) return;
+      const wasIt = state.tagGame.itId === state.playerId;
+      state.tagGame = { active: false, itId: null, endTime: 0, caughtIds: [] };
+      document.getElementById('tagHudBanner').classList.add('hidden');
+
+      if (!manual) {
+        showToast('⏰ 1분 30초 종료! 술래잡기가 자동으로 끝났습니다!', 'emerald');
+        sendChat('⏰ 01:30 종료! 술래잡기가 끝났습니다!');
+        if (!wasIt) {
+          addCoins(80, '술래잡기 1분 30초 생존 승리!');
+        } else {
+          addCoins(25, '술래잡기 참가 보상');
+        }
+      }
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            tagGame: state.tagGame
+          });
+        } catch (e) {}
+      }
+      window.closeModal();
+    };
+
+    // =========================================================================
+    // 13. 2F ARCADE MINI-GAMES (OMOK, PONG, DUEL, MEMORY)
+    // =========================================================================
+    function getGameTitle(key) {
+      return { omok: '오목 (15x15)', pong: '픽셀 핑퐁', duel: '총잡이 반응속도 대결', memory: '기억력 카드 짝맞추기' }[key] || key;
+    }
+
+    async function openArcadeLobbyModal(gameKey) {
+      // Check if there is already a waiting session for this gameKey in Firestore
+      let existingWaiting = null;
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_games`));
+          snap.forEach(d => {
+            const g = { id: d.id, ...d.data() };
+            if (g.gameKey === gameKey && g.status === 'waiting' && g.p1 !== state.playerId) {
+              existingWaiting = g;
+            }
+          });
+        } catch (e) {}
+      }
+
+      if (existingWaiting) {
+        // Join friend's game immediately!
+        const initialGameState = createInitialMiniGameState(gameKey);
+        existingWaiting.p2 = state.playerId;
+        existingWaiting.p2Name = state.nickname;
+        existingWaiting.status = 'playing';
+        existingWaiting.gameState = initialGameState;
+        state.activeArcadeSession = existingWaiting;
+
+        if (isFirebaseReady && db && state.roomCode) {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_games`, existingWaiting.id), existingWaiting);
+        }
+        renderActiveArcadeModal();
+        return;
+      }
+
+      // Create new waiting session
+      const sessionId = 'game_' + gameKey + '_' + Date.now();
+      const newSession = {
+        id: sessionId,
+        gameKey,
+        p1: state.playerId,
+        p1Name: state.nickname,
+        p2: null,
+        p2Name: null,
+        status: 'waiting',
+        gameState: createInitialMiniGameState(gameKey)
+      };
+      state.activeArcadeSession = newSession;
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_games`, sessionId), newSession);
+        } catch (e) {}
+      }
+
+      renderActiveArcadeModal();
+    }
+
+    window.startArcadeWithBot = function() {
+      if (!state.activeArcadeSession) return;
+      const botList = Object.values(state.bots);
+      const botName = botList.length > 0 ? botList[0].nickname : '오락실 마스터(AI)';
+      state.activeArcadeSession.p2 = 'bot_opponent';
+      state.activeArcadeSession.p2Name = botName;
+      state.activeArcadeSession.status = 'playing';
+      renderActiveArcadeModal();
+    };
+
+    function createInitialMiniGameState(gameKey) {
+      if (gameKey === 'omok') {
+        return { board: JSON.stringify(Array(15).fill(null).map(() => Array(15).fill(0))), turn: 1, winner: 0 };
+      }
+      if (gameKey === 'pong') {
+        return { p1Y: 110, p2Y: 110, bx: 200, by: 130, vx: 3.4, vy: 2.4, s1: 0, s2: 0, winner: 0 };
+      }
+      if (gameKey === 'duel') {
+        return { round: 1, s1: 0, s2: 0, phase: 'ready', fireAt: Date.now() + 2000 + Math.random() * 2500, winner: 0, msg: '신호가 뜨면 클릭하세요!' };
+      }
+      if (gameKey === 'memory') {
+        const icons = ['🍎','🍌','🍇','🍒','💎','🚀','🐱','🐶'];
+        const deck = [...icons, ...icons].sort(() => Math.random() - 0.5).map((icon, idx) => ({ id: idx, icon, matched: false }));
+        return { deck, flipped: [], turn: 1, s1: 0, s2: 0, winner: 0 };
+      }
+      return {};
+    }
+
+    let arcadeLoopTimer = null;
+    function renderActiveArcadeModal() {
+      if (arcadeLoopTimer) { clearInterval(arcadeLoopTimer); arcadeLoopTimer = null; }
+      const sess = state.activeArcadeSession;
+      if (!sess) return;
+
+      if (sess.status === 'waiting') {
+        openModal(`
+          <div class="text-center py-4">
+            <div class="text-3xl mb-2">🕹️</div>
+            <h2 class="text-lg font-bold text-amber-300 mb-2">${getGameTitle(sess.gameKey)}</h2>
+            <p class="text-xs text-slate-300 mb-4">
+              방 안의 다른 친구가 이 오락기에 다가와 <strong>[E] 상호작용</strong>을 누르면 대전이 시작됩니다!<br/>
+              또는 바로 AI 상대와 대결할 수도 있습니다.
+            </p>
+            <div class="flex justify-center gap-3">
+              <button onclick="window.startArcadeWithBot()" class="pixel-btn pixel-btn-green px-4 py-2.5 text-xs text-slate-950 font-bold">🤖 AI와 바로 대전하기</button>
+              <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-2.5 text-xs">취소</button>
+            </div>
+          </div>
+        `);
+        return;
+      }
+
+      // Render specific mini-game UI
+      const myRole = sess.p1 === state.playerId ? 1 : 2;
+      if (sess.gameKey === 'omok') renderOmokUI(sess, myRole);
+      else if (sess.gameKey === 'pong') renderPongUI(sess, myRole);
+      else if (sess.gameKey === 'duel') renderDuelUI(sess, myRole);
+      else if (sess.gameKey === 'memory') renderMemoryUI(sess, myRole);
+    }
+
+    async function syncArcadeSession(sess) {
+      if (isFirebaseReady && db && state.roomCode && sess.p2 !== 'bot_opponent') {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_games`, sess.id), sess);
+        } catch (e) {}
+      }
+    }
+
+    function finishMiniGame(winnerRole, myRole) {
+      if (winnerRole === myRole) {
+        addCoins(50, '오락실 미니게임 승리!');
+      } else {
+        addCoins(15, '오락실 미니게임 참가상');
+      }
+    }
+
+    // --- MINI-GAME 1: OMOK (15x15) ---
+    function renderOmokUI(sess, myRole) {
+      const gs = sess.gameState;
+      const board = typeof gs.board === 'string' ? JSON.parse(gs.board) : gs.board;
+      const isMyTurn = gs.turn === myRole && !gs.winner;
+
+      let cellsHtml = '';
+      for (let r = 0; r < 15; r++) {
+        for (let c = 0; c < 15; c++) {
+          const val = board[r][c];
+          const stone = val === 1 ? `<div class="w-4 h-4 rounded-full bg-slate-950 border border-slate-500"></div>`
+            : val === 2 ? `<div class="w-4 h-4 rounded-full bg-white border border-slate-400"></div>` : '';
+          cellsHtml += `<button onclick="window.omokPlace(${r},${c})" class="w-5 h-5 sm:w-6 sm:h-6 bg-amber-300 border border-amber-700/60 flex items-center justify-center hover:bg-amber-200">${stone}</button>`;
+        }
+      }
+
+      const statusBanner = gs.winner
+        ? `<div class="text-emerald-300 font-bold">🏆 ${gs.winner === 1 ? sess.p1Name : sess.p2Name} 승리!</div>`
+        : `<div class="${isMyTurn ? 'text-amber-300' : 'text-slate-400'}">${isMyTurn ? '👉 내 차례입니다!' : '⏳ 상대방 차례 대기중...'}</div>`;
+
+      openModal(`
+        <div class="flex justify-between items-center mb-2 text-xs">
+          <span>⚫ ${escapeHtml(sess.p1Name)} vs ⚪ ${escapeHtml(sess.p2Name)}</span>
+          ${statusBanner}
+        </div>
+        <div class="flex justify-center my-2">
+          <div class="grid grid-cols-15 border-4 border-amber-900 bg-amber-300" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+            ${cellsHtml}
+          </div>
+        </div>
+        <div class="mt-3 text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">나가기</button></div>
+      `);
+    }
+
+    function checkOmokWin(board, r, c, player) {
+      const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+      for (const [dr, dc] of dirs) {
+        let cnt = 1;
+        for (let s = 1; s < 5; s++) {
+          if (board[r + dr*s]?.[c + dc*s] === player) cnt++; else break;
+        }
+        for (let s = 1; s < 5; s++) {
+          if (board[r - dr*s]?.[c - dc*s] === player) cnt++; else break;
+        }
+        if (cnt >= 5) return true;
+      }
+      return false;
+    }
+
+    // Smart Omok AI:
+    // 1. If opponent (player 1) formed 3 or more in a row, immediately block one open end!
+    // 2. Otherwise, build AI's own line: 5 in a row -> 4 -> 3 -> 2!
+    function chooseSmartOmokMove(board) {
+      const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+      const inBounds = (r, c) => r >= 0 && r < 15 && c >= 0 && c < 15;
+
+      // Helper: evaluate contiguous line length & open ends if `who` places at (r, c)
+      function evalSpotFor(r, c, who) {
+        let maxRun = 1;
+        let bestOpenEnds = 0;
+        let totalScore = 0;
+
+        for (const [dr, dc] of dirs) {
+          let cnt = 1;
+          let openEnds = 0;
+
+          let s = 1;
+          while (inBounds(r + dr * s, c + dc * s) && board[r + dr * s][c + dc * s] === who) {
+            cnt++;
+            s++;
+          }
+          if (inBounds(r + dr * s, c + dc * s) && board[r + dr * s][c + dc * s] === 0) openEnds++;
+
+          let b = 1;
+          while (inBounds(r - dr * b, c - dc * b) && board[r - dr * b][c - dc * b] === who) {
+            cnt++;
+            b++;
+          }
+          if (inBounds(r - dr * b, c - dc * b) && board[r - dr * b][c - dc * b] === 0) openEnds++;
+
+          if (cnt > maxRun || (cnt === maxRun && openEnds > bestOpenEnds)) {
+            maxRun = cnt;
+            bestOpenEnds = openEnds;
+          }
+          totalScore += cnt * 10 + openEnds * 3;
+        }
+        return { maxRun, bestOpenEnds, totalScore };
+      }
+
+      const emptyCells = [];
+      for (let r = 0; r < 15; r++) {
+        for (let c = 0; c < 15; c++) {
+          if (board[r][c] === 0) emptyCells.push([r, c]);
+        }
+      }
+      if (emptyCells.length === 0) return [7, 7];
+
+      // Step 0: If AI can complete 5 in a row right now, take the win!
+      for (const [r, c] of emptyCells) {
+        if (evalSpotFor(r, c, 2).maxRun >= 5) return [r, c];
+      }
+
+      // Step 1: Check if opponent (1) has 3 or more in a row (meaning placing at (r,c) makes >=4)
+      // Pick the side of opponent's 3-in-a-row / 4-in-a-row to block one end!
+      let bestBlock = null;
+      let bestBlockPriority = -1;
+      for (const [r, c] of emptyCells) {
+        const oppEval = evalSpotFor(r, c, 1);
+        if (oppEval.maxRun >= 4) {
+          // Opponent currently has 3 in a row (4th spot) or 4 in a row (5th spot)
+          const priority = oppEval.maxRun * 100 + oppEval.bestOpenEnds * 20 + oppEval.totalScore;
+          if (priority > bestBlockPriority) {
+            bestBlockPriority = priority;
+            bestBlock = [r, c];
+          }
+        }
+      }
+      if (bestBlock) return bestBlock;
+
+      // Step 2: Opponent has NOT reached 3 in a row -> AI builds 4, 3, or 2 in a row!
+      let bestBuild = null;
+      let bestBuildPriority = -1;
+      for (const [r, c] of emptyCells) {
+        const aiEval = evalSpotFor(r, c, 2);
+        // Prefer lines of length 4 -> 3 -> 2 with open ends, plus slight center preference
+        const centerBonus = 14 - (Math.abs(r - 7) + Math.abs(c - 7));
+        const priority = aiEval.maxRun * 100 + aiEval.bestOpenEnds * 25 + aiEval.totalScore + centerBonus;
+        if (priority > bestBuildPriority) {
+          bestBuildPriority = priority;
+          bestBuild = [r, c];
+        }
+      }
+      return bestBuild || emptyCells[0];
+    }
+
+    window.omokPlace = async function(r, c) {
+      const sess = state.activeArcadeSession;
+      if (!sess || sess.gameKey !== 'omok') return;
+      const myRole = sess.p1 === state.playerId ? 1 : 2;
+      const gs = sess.gameState;
+      if (gs.winner || gs.turn !== myRole) return;
+      const board = typeof gs.board === 'string' ? JSON.parse(gs.board) : gs.board;
+      if (board[r][c] !== 0) return;
+
+      board[r][c] = myRole;
+      if (checkOmokWin(board, r, c, myRole)) {
+        gs.winner = myRole;
+        finishMiniGame(myRole, myRole);
+      } else {
+        gs.turn = myRole === 1 ? 2 : 1;
+      }
+      gs.board = JSON.stringify(board);
+      renderOmokUI(sess, myRole);
+      await syncArcadeSession(sess);
+
+      // Smart AI move if playing against bot
+      if (sess.p2 === 'bot_opponent' && !gs.winner && gs.turn === 2) {
+        setTimeout(() => {
+          const b = JSON.parse(gs.board);
+          const [br, bc] = chooseSmartOmokMove(b);
+          b[br][bc] = 2;
+          if (checkOmokWin(b, br, bc, 2)) {
+            gs.winner = 2;
+            finishMiniGame(2, 1);
+          } else {
+            gs.turn = 1;
+          }
+          gs.board = JSON.stringify(b);
+          renderOmokUI(sess, 1);
+        }, 420);
+      }
+    };
+
+    // --- MINI-GAME 2: PIXEL PONG ---
+    function renderPongUI(sess, myRole) {
+      openModal(`
+        <div class="flex justify-between items-center mb-2 text-xs">
+          <span class="text-sky-300 font-bold">${escapeHtml(sess.p1Name)} (${sess.gameState.s1})</span>
+          <span class="text-amber-300">🏓 3점 선승제!</span>
+          <span class="text-rose-300 font-bold">${escapeHtml(sess.p2Name)} (${sess.gameState.s2})</span>
+        </div>
+        <canvas id="pongCanvas" width="400" height="260" class="w-full max-w-md mx-auto bg-slate-950 border-4 border-slate-700 block"></canvas>
+        <div class="flex justify-center gap-4 mt-3">
+          <button id="pongUpBtn" class="pixel-btn px-5 py-2 text-xs">▲ 위로</button>
+          <button id="pongDownBtn" class="pixel-btn px-5 py-2 text-xs">▼ 아래로</button>
+          <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-2 text-xs">나가기</button>
+        </div>
+      `);
+
+      const pCanvas = document.getElementById('pongCanvas');
+      const pCtx = pCanvas.getContext('2d');
+      const gs = sess.gameState;
+
+      const movePaddle = (delta) => {
+        if (myRole === 1) gs.p1Y = clamp(gs.p1Y + delta, 0, 200);
+        else gs.p2Y = clamp(gs.p2Y + delta, 0, 200);
+      };
+      document.getElementById('pongUpBtn').onclick = () => movePaddle(-28);
+      document.getElementById('pongDownBtn').onclick = () => movePaddle(28);
+      pCanvas.onmousemove = (e) => {
+        const rect = pCanvas.getBoundingClientRect();
+        const relY = ((e.clientY - rect.top) / rect.height) * 260 - 30;
+        if (myRole === 1) gs.p1Y = clamp(relY, 0, 200);
+        else gs.p2Y = clamp(relY, 0, 200);
+      };
+
+      arcadeLoopTimer = setInterval(() => {
+        if (!document.getElementById('pongCanvas')) { clearInterval(arcadeLoopTimer); return; }
+        // Host or Bot updates ball physics
+        if (myRole === 1 && !gs.winner) {
+          gs.bx += gs.vx;
+          gs.by += gs.vy;
+          if (gs.by <= 6 || gs.by >= 254) gs.vy *= -1;
+
+          // AI Paddle
+          if (sess.p2 === 'bot_opponent') {
+            if (gs.p2Y + 30 < gs.by) gs.p2Y = Math.min(200, gs.p2Y + 2.6);
+            else gs.p2Y = Math.max(0, gs.p2Y - 2.6);
+          }
+
+          // Paddle collisions
+          if (gs.bx <= 24 && gs.by >= gs.p1Y && gs.by <= gs.p1Y + 60) {
+            gs.vx = Math.abs(gs.vx) * 1.04;
+          }
+          if (gs.bx >= 376 && gs.by >= gs.p2Y && gs.by <= gs.p2Y + 60) {
+            gs.vx = -Math.abs(gs.vx) * 1.04;
+          }
+
+          // Scoring
+          if (gs.bx < 0) {
+            gs.s2++;
+            gs.bx = 200; gs.by = 130; gs.vx = 3.4; gs.vy = (Math.random() > 0.5 ? 2.4 : -2.4);
+          } else if (gs.bx > 400) {
+            gs.s1++;
+            gs.bx = 200; gs.by = 130; gs.vx = -3.4; gs.vy = (Math.random() > 0.5 ? 2.4 : -2.4);
+          }
+
+          if (gs.s1 >= 3) { gs.winner = 1; finishMiniGame(1, myRole); }
+          else if (gs.s2 >= 3) { gs.winner = 2; finishMiniGame(2, myRole); }
+        }
+
+        // Draw Pong Frame
+        pCtx.fillStyle = '#090a0f';
+        pCtx.fillRect(0, 0, 400, 260);
+        pCtx.setLineDash([6, 6]);
+        pCtx.strokeStyle = '#334155';
+        pCtx.beginPath(); pCtx.moveTo(200, 0); pCtx.lineTo(200, 260); pCtx.stroke();
+        pCtx.setLineDash([]);
+
+        // Paddles & Ball
+        pCtx.fillStyle = '#38bdf8';
+        pCtx.fillRect(12, gs.p1Y, 10, 60);
+        pCtx.fillStyle = '#fb7185';
+        pCtx.fillRect(378, gs.p2Y, 10, 60);
+        pCtx.fillStyle = '#fbbf24';
+        pCtx.fillRect(gs.bx - 5, gs.by - 5, 10, 10);
+
+        if (gs.winner) {
+          pCtx.fillStyle = 'rgba(0,0,0,0.75)';
+          pCtx.fillRect(0, 95, 400, 70);
+          pCtx.fillStyle = '#34d399';
+          pCtx.font = 'bold 18px DungGeunMo, sans-serif';
+          pCtx.textAlign = 'center';
+          pCtx.fillText(`🏆 ${gs.winner === 1 ? sess.p1Name : sess.p2Name} 승리!`, 200, 136);
+        }
+      }, 1000 / 60);
+    }
+
+    // --- MINI-GAME 3: GUNSLINGER REACTION DUEL ---
+    function renderDuelUI(sess, myRole) {
+      const gs = sess.gameState;
+      openModal(`
+        <div class="text-center">
+          <div class="flex justify-between text-xs mb-3">
+            <span>🤠 ${escapeHtml(sess.p1Name)}: <strong>${gs.s1}</strong>승</span>
+            <span class="text-amber-300">2선승제 반응속도 결투!</span>
+            <span>🤠 ${escapeHtml(sess.p2Name)}: <strong>${gs.s2}</strong>승</span>
+          </div>
+          <div id="duelArena" class="h-44 bg-amber-950 border-4 border-amber-700 flex flex-col items-center justify-center p-4 cursor-pointer">
+            <div id="duelStatusIcon" class="text-4xl mb-2">⏳</div>
+            <div id="duelStatusText" class="text-base font-bold text-amber-200">신호가 뜰 때까지 기다리세요...</div>
+          </div>
+          <div class="mt-3 text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">나가기</button></div>
+        </div>
+      `);
+
+      const arena = document.getElementById('duelArena');
+      const iconEl = document.getElementById('duelStatusIcon');
+      const textEl = document.getElementById('duelStatusText');
+      let canFire = false;
+      let roundDone = false;
+
+      const delay = 1500 + Math.random() * 2500;
+      const fireTimeout = setTimeout(() => {
+        if (!document.getElementById('duelArena') || roundDone) return;
+        canFire = true;
+        arena.classList.remove('bg-amber-950');
+        arena.classList.add('bg-rose-700');
+        iconEl.textContent = '💥';
+        textEl.textContent = '지금 클릭하세요! (BANG!)';
+
+        if (sess.p2 === 'bot_opponent') {
+          setTimeout(() => {
+            if (!roundDone && canFire) {
+              roundDone = true;
+              gs.s2++;
+              handleDuelRoundEnd(sess, myRole, '🤖 AI가 더 빨랐습니다!');
+            }
+          }, 340 + Math.random() * 220);
+        }
+      }, delay);
+
+      arena.onclick = () => {
+        if (roundDone || gs.winner) return;
+        if (!canFire) {
+          clearTimeout(fireTimeout);
+          roundDone = true;
+          if (myRole === 1) gs.s2++; else gs.s1++;
+          handleDuelRoundEnd(sess, myRole, '⚠️ 너무 성급했습니다! (부정출발)');
+        } else {
+          roundDone = true;
+          if (myRole === 1) gs.s1++; else gs.s2++;
+          handleDuelRoundEnd(sess, myRole, '⚡ 번개 같은 반응속도 승리!');
+        }
+      };
+    }
+
+    function handleDuelRoundEnd(sess, myRole, msg) {
+      const gs = sess.gameState;
+      if (gs.s1 >= 2) { gs.winner = 1; finishMiniGame(1, myRole); }
+      else if (gs.s2 >= 2) { gs.winner = 2; finishMiniGame(2, myRole); }
+      showToast(msg, 'amber');
+      if (!gs.winner) {
+        setTimeout(() => renderDuelUI(sess, myRole), 900);
+      } else {
+        renderDuelUI(sess, myRole);
+        const textEl = document.getElementById('duelStatusText');
+        if (textEl) textEl.textContent = `🏆 최종 승자: ${gs.winner === 1 ? sess.p1Name : sess.p2Name}!`;
+      }
+    }
+
+    // --- MINI-GAME 4: MEMORY CARD MATCH ---
+    function renderMemoryUI(sess, myRole) {
+      const gs = sess.gameState;
+      const cardsHtml = gs.deck.map((c, idx) => {
+        const isOpen = c.matched || gs.flipped.includes(idx);
+        return `<button onclick="window.flipMemoryCard(${idx})" class="h-14 sm:h-16 border-2 border-slate-950 text-2xl flex items-center justify-center ${isOpen ? 'bg-amber-200 text-slate-900' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${isOpen ? c.icon : '❓'}</button>`;
+      }).join('');
+
+      openModal(`
+        <div class="flex justify-between text-xs mb-2">
+          <span>${escapeHtml(sess.p1Name)}: <strong>${gs.s1}</strong>쌍</span>
+          <span class="text-amber-300 font-bold">${gs.winner ? `🏆 ${gs.winner === 1 ? sess.p1Name : sess.p2Name} 승리!` : (gs.turn === myRole ? '👉 내 차례' : '⏳ 상대 차례')}</span>
+          <span>${escapeHtml(sess.p2Name)}: <strong>${gs.s2}</strong>쌍</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2 my-2">${cardsHtml}</div>
+        <div class="mt-3 text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">나가기</button></div>
+      `);
+    }
+
+    window.flipMemoryCard = function(idx) {
+      const sess = state.activeArcadeSession;
+      if (!sess || sess.gameKey !== 'memory') return;
+      const myRole = sess.p1 === state.playerId ? 1 : 2;
+      const gs = sess.gameState;
+      if (gs.winner || gs.turn !== myRole || gs.flipped.length >= 2) return;
+      if (gs.deck[idx].matched || gs.flipped.includes(idx)) return;
+
+      gs.flipped.push(idx);
+      renderMemoryUI(sess, myRole);
+
+      if (gs.flipped.length === 2) {
+        const [a, b] = gs.flipped;
+        setTimeout(() => {
+          if (gs.deck[a].icon === gs.deck[b].icon) {
+            gs.deck[a].matched = true;
+            gs.deck[b].matched = true;
+            if (myRole === 1) gs.s1++; else gs.s2++;
+          } else {
+            gs.turn = myRole === 1 ? 2 : 1;
+          }
+          gs.flipped = [];
+          if (gs.deck.every(c => c.matched)) {
+            gs.winner = gs.s1 >= gs.s2 ? 1 : 2;
+            finishMiniGame(gs.winner, myRole);
+          }
+          renderMemoryUI(sess, myRole);
+
+          if (sess.p2 === 'bot_opponent' && !gs.winner && gs.turn === 2) {
+            setTimeout(() => {
+              const avail = gs.deck.map((c, i) => (!c.matched ? i : -1)).filter(i => i !== -1);
+              if (avail.length >= 2) {
+                const i1 = avail.splice(Math.floor(Math.random() * avail.length), 1)[0];
+                const i2 = avail.splice(Math.floor(Math.random() * avail.length), 1)[0];
+                if (gs.deck[i1].icon === gs.deck[i2].icon) {
+                  gs.deck[i1].matched = true;
+                  gs.deck[i2].matched = true;
+                  gs.s2++;
+                }
+                gs.turn = 1;
+                if (gs.deck.every(c => c.matched)) {
+                  gs.winner = gs.s1 >= gs.s2 ? 1 : 2;
+                  finishMiniGame(gs.winner, 1);
+                }
+                renderMemoryUI(sess, 1);
+              }
+            }, 600);
+          }
+        }, 650);
+      }
+    };
+
+    // =========================================================================
+    // 14. SHOPS, CAFETERIA, BAG, CLASSROOM & INTERACTION HANDLER
+    // =========================================================================
+    function openModal(html) {
+      const overlay = document.getElementById('modalOverlay');
+      document.getElementById('modalContent').innerHTML = html;
+      overlay.classList.remove('hidden');
+    }
+
+    window.closeModal = function() {
+      if (arcadeLoopTimer) { clearInterval(arcadeLoopTimer); arcadeLoopTimer = null; }
+      state.activeArcadeSession = null;
+      document.getElementById('modalOverlay').classList.add('hidden');
+    };
+
+    function openShopModal() {
+      const listHtml = SHOP_ITEMS.map(item => {
+        const owned = state.inventory.includes(item.id);
+        return `
+          <div class="bg-[#141722] border-2 border-slate-700 p-2.5 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-bold text-amber-200">${item.icon} ${item.name}</div>
+              <div class="text-slate-400 text-[11px]">${item.desc}</div>
+            </div>
+            <button onclick="window.buyShopItem('${item.id}')" class="pixel-btn ${owned && item.type !== 'toy' ? 'pixel-btn-slate' : 'pixel-btn-amber'} px-3 py-1.5 font-bold">
+              ${owned && item.type !== 'toy' ? '보유중' : `🪙 ${item.price}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-base font-bold text-amber-300">🛍️ 1층 코인 아이템 상점</h2>
+          <span class="text-xs text-amber-300">보유 코인: <strong>${state.coins}</strong></span>
+        </div>
+        <div class="flex flex-col gap-2 mb-4">${listHtml}</div>
+        <div class="text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">닫기</button></div>
+      `);
+    }
+
+    window.buyShopItem = function(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      if (item.type !== 'toy' && state.inventory.includes(item.id)) {
+        showToast('이미 보유 중인 코스튬입니다! 가방에서 장착하세요.', 'amber');
+        return;
+      }
+      if (state.coins < item.price) {
+        showToast('⚠️ 코인이 부족합니다! 2층 오락실이나 3층 컴퓨터실에서 코인을 모아보세요.', 'rose');
+        return;
+      }
+      addCoins(-item.price, item.name);
+      state.inventory.push(item.id);
+      if (item.type !== 'toy') {
+        state.equipped[item.type] = item.id;
+      }
+      saveLocalProfile();
+      openShopModal();
+    };
+
+    function openFoodModal() {
+      const listHtml = FOOD_ITEMS.map(food => `
+        <div class="bg-[#141722] border-2 border-slate-700 p-2.5 flex items-center justify-between text-xs">
+          <div class="font-bold text-amber-100">${food.icon} ${food.name}</div>
+          <button onclick="window.buyFoodItem('${food.id}')" class="pixel-btn pixel-btn-green px-3 py-1.5 text-slate-950 font-bold">
+            🪙 ${food.price} 구매
+          </button>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-base font-bold text-orange-300">🍜 1층 구내식당 메뉴판</h2>
+          <span class="text-xs text-amber-300">보유 코인: <strong>${state.coins}</strong></span>
+        </div>
+        <p class="text-[11px] text-slate-400 mb-2">음식을 구매한 뒤 🎒 가방에서 먹거나 식당 식탁에 앉아 드실 수 있습니다!</p>
+        <div class="flex flex-col gap-2 mb-4">${listHtml}</div>
+        <div class="text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">닫기</button></div>
+      `);
+    }
+
+    window.buyFoodItem = function(foodId) {
+      const food = FOOD_ITEMS.find(f => f.id === foodId);
+      if (!food) return;
+      if (state.coins < food.price) {
+        showToast('⚠️ 코인이 부족합니다!', 'rose');
+        return;
+      }
+      addCoins(-food.price, food.name);
+      state.inventory.push(food.id);
+      saveLocalProfile();
+      openFoodModal();
+    };
+
+    function openBagModal() {
+      if (state.inventory.length === 0) {
+        openModal(`
+          <h2 class="text-base font-bold text-amber-300 mb-2">🎒 아이템 칸 (가방)</h2>
+          <p class="text-xs text-slate-400 py-6 text-center">보유 중인 아이템이 없습니다. 1층 상점이나 식당에서 아이템과 음식을 구매해 보세요!</p>
+          <div class="text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">닫기</button></div>
+        `);
+        return;
+      }
+
+      const itemsHtml = state.inventory.map((id, idx) => {
+        const shopItem = SHOP_ITEMS.find(i => i.id === id);
+        const foodItem = FOOD_ITEMS.find(i => i.id === id);
+        const item = shopItem || foodItem;
+        if (!item) return '';
+
+        const isEquipped = shopItem && shopItem.type !== 'toy' && state.equipped[shopItem.type] === shopItem.id;
+        const isInHand = state.activeHandItem === item.id;
+        const statusTag = isEquipped
+          ? '<span class="text-emerald-300 text-[10px] ml-1">[착용중]</span>'
+          : isInHand
+            ? '<span class="text-amber-300 text-[10px] ml-1">[손에 듦 · 상호작용으로 사용]</span>'
+            : '';
+
+        return `
+          <div class="bg-[#141722] border-2 border-slate-700 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="font-bold text-slate-100">
+              ${item.icon} ${item.name} ${statusTag}
+            </div>
+            <div class="flex items-center gap-1.5 justify-end">
+              <button onclick="window.useBagItem(${idx})" class="pixel-btn pixel-btn-green px-2.5 py-1 text-slate-950 font-bold">
+                ${isEquipped ? '해제' : '사용'}
+              </button>
+              <button onclick="window.showBagItemDesc(${idx})" class="pixel-btn pixel-btn-slate px-2.5 py-1 font-bold">
+                설명
+              </button>
+              <button onclick="window.openGiftItemModal(${idx})" class="pixel-btn pixel-btn-amber px-2.5 py-1 font-bold">
+                친구에게 주기
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="flex justify-between items-center mb-2">
+          <h2 class="text-base font-bold text-amber-300">🎒 아이템 칸 (가방)</h2>
+          <span class="text-[11px] text-slate-400">총 ${state.inventory.length}개 보유</span>
+        </div>
+        <p class="text-[11px] text-emerald-300 mb-3">💡 폭죽·선글라스·음식 등의 [사용]을 누른 뒤 필드에서 [상호작용(E)]을 누르면 사용할 수 있습니다!</p>
+        <div class="flex flex-col gap-2 mb-4 max-h-72 overflow-y-auto">${itemsHtml}</div>
+        <div class="text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">닫기</button></div>
+      `);
+    }
+
+    function updateActiveHandHud() {
+      const badge = document.getElementById('activeHandBadge');
+      const textEl = document.getElementById('activeHandText');
+      if (!state.activeHandItem) {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+        return;
+      }
+      const item = SHOP_ITEMS.find(i => i.id === state.activeHandItem) || FOOD_ITEMS.find(f => f.id === state.activeHandItem);
+      if (!item) {
+        state.activeHandItem = null;
+        badge.classList.add('hidden');
+        return;
+      }
+      textEl.textContent = `🖐️ ${item.icon} ${item.name} ([E] 사용)`;
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+    }
+
+    window.clearActiveHandItem = function() {
+      state.activeHandItem = null;
+      updateActiveHandHud();
+      showToast('손에 든 아이템을 가방에 넣었습니다.', 'slate');
+    };
+
+    window.useBagItem = function(invIndex) {
+      const id = state.inventory[invIndex];
+      const shopItem = SHOP_ITEMS.find(i => i.id === id);
+      const foodItem = FOOD_ITEMS.find(f => f.id === id);
+
+      if (shopItem) {
+        if (shopItem.type !== 'toy' && state.equipped[shopItem.type] === shopItem.id) {
+          // Unequip currently worn costume
+          state.equipped[shopItem.type] = null;
+          if (state.activeHandItem === shopItem.id) state.activeHandItem = null;
+          updateActiveHandHud();
+          saveLocalProfile();
+          openBagModal();
+          return;
+        }
+        // Equip to hand so pressing [Interact] in world activates/uses it!
+        state.activeHandItem = shopItem.id;
+        updateActiveHandHud();
+        window.closeModal();
+        showToast(`🖐️ [${shopItem.name}] 준비 완료! 이제 [상호작용(E)] 버튼을 누르면 사용됩니다!`, 'emerald');
+      } else if (foodItem) {
+        state.activeHandItem = foodItem.id;
+        updateActiveHandHud();
+        window.closeModal();
+        showToast(`🖐️ [${foodItem.name}] 준비 완료! [상호작용(E)] 버튼을 누르면 맛있게 먹습니다!`, 'emerald');
+      }
+    };
+
+    window.showBagItemDesc = function(invIndex) {
+      const id = state.inventory[invIndex];
+      const shopItem = SHOP_ITEMS.find(i => i.id === id);
+      const foodItem = FOOD_ITEMS.find(f => f.id === id);
+      const item = shopItem || foodItem;
+      if (!item) return;
+
+      const descText = shopItem ? shopItem.desc : `${foodItem.name} - 사용하면 캐릭터가 맛있게 먹으며 기분 좋은 말풍선을 띄웁니다!`;
+      openModal(`
+        <div class="text-center py-2">
+          <div class="text-4xl mb-2">${item.icon}</div>
+          <h3 class="text-base font-bold text-amber-300 mb-2">${item.name}</h3>
+          <p class="text-xs text-slate-200 bg-[#141722] border-2 border-slate-700 p-3 mb-4 leading-relaxed">
+            ${descText}
+          </p>
+          <div class="flex justify-center gap-2">
+            <button onclick="window.useBagItem(${invIndex})" class="pixel-btn pixel-btn-green px-4 py-1.5 text-xs text-slate-950 font-bold">사용하기</button>
+            <button onclick="window.openBagModalRef()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">목록으로</button>
+          </div>
+        </div>
+      `);
+    };
+    window.openBagModalRef = openBagModal;
+
+    window.openGiftItemModal = function(invIndex) {
+      const id = state.inventory[invIndex];
+      const item = SHOP_ITEMS.find(i => i.id === id) || FOOD_ITEMS.find(f => f.id === id);
+      if (!item) return;
+
+      const friends = [...Object.values(state.remotePlayers), ...Object.values(state.bots)];
+      if (friends.length === 0) {
+        openModal(`
+          <h3 class="text-base font-bold text-amber-300 mb-2">🎁 친구에게 아이템 주기</h3>
+          <p class="text-xs text-slate-300 py-4 text-center">현재 같은 빌딩에 접속한 친구가 없습니다.<br/>친구를 초대하거나 상단의 [🤖 AI 친구]를 소환해 선물해 보세요!</p>
+          <div class="text-right"><button onclick="window.openBagModalRef()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">돌아가기</button></div>
+        `);
+        return;
+      }
+
+      const friendBtns = friends.map(f => `
+        <button onclick="window.giveItemToFriend(${invIndex}, '${f.id}', '${escapeHtml(f.nickname)}')" class="pixel-btn pixel-btn-amber w-full py-2 px-3 text-xs font-bold flex items-center justify-between">
+          <span>👤 ${escapeHtml(f.nickname)} (${f.floor}F)</span>
+          <span>🎁 선물하기</span>
+        </button>
+      `).join('');
+
+      openModal(`
+        <h3 class="text-base font-bold text-amber-300 mb-2">🎁 [${item.icon} ${item.name}] 선물할 친구 선택</h3>
+        <div class="flex flex-col gap-2 my-3">${friendBtns}</div>
+        <div class="text-right"><button onclick="window.openBagModalRef()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">취소</button></div>
+      `);
+    };
+
+    window.giveItemToFriend = async function(invIndex, targetId, targetName) {
+      const id = state.inventory[invIndex];
+      const item = SHOP_ITEMS.find(i => i.id === id) || FOOD_ITEMS.find(f => f.id === id);
+      if (!item) return;
+
+      // Remove from my inventory & unequip if needed
+      state.inventory.splice(invIndex, 1);
+      if (!state.inventory.includes(id)) {
+        if (item.type && state.equipped[item.type] === id) state.equipped[item.type] = null;
+        if (state.activeHandItem === id) {
+          state.activeHandItem = null;
+          updateActiveHandHud();
+        }
+      }
+      saveLocalProfile();
+
+      // If AI bot, equip/eat visually on bot
+      if (state.bots[targetId]) {
+        if (item.type && item.type !== 'toy') {
+          state.bots[targetId].equipped[item.type] = id;
+        } else {
+          state.bots[targetId].eatingIcon = item.icon;
+        }
+      }
+
+      // Send gift notification via Firestore chat/gift event so friend receives it
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_chat`), {
+            sender: '선물알림',
+            senderId: state.playerId,
+            giftTo: targetId,
+            giftItemId: id,
+            text: `🎁 ${state.nickname}님이 ${targetName}님에게 [${item.icon} ${item.name}]을(를) 선물했습니다!`,
+            isSystem: true,
+            ts: Date.now()
+          });
+        } catch (e) {}
+      }
+
+      spawnParticles(state.x, state.y - 20, 'heart', 20);
+      showToast(`🎁 [${targetName}]님에게 [${item.name}]을(를) 선물했습니다!`, 'emerald');
+      openBagModal();
+    };
+    document.getElementById('openBagBtn').onclick = openBagModal;
+
+    function openBlackboardModal() {
+      openModal(`
+        <h2 class="text-base font-bold text-emerald-300 mb-2">🖍️ 3-1반 교실 칠판</h2>
+        <p class="text-xs text-slate-400 mb-2">칠판에 적힌 메시지는 같은 방의 모든 친구들에게 보입니다!</p>
+        <input id="blackboardInput" type="text" maxlength="28" value="${escapeHtml(state.blackboardText)}" class="pixel-input w-full px-3 py-2 text-sm mb-3" />
+        <div class="flex justify-end gap-2">
+          <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">취소</button>
+          <button onclick="window.saveBlackboard()" class="pixel-btn pixel-btn-green px-4 py-1.5 text-xs text-slate-950 font-bold">칠판에 쓰기</button>
+        </div>
+      `);
+    }
+
+    window.saveBlackboard = async function() {
+      const val = document.getElementById('blackboardInput')?.value.trim();
+      if (!val) return;
+      state.blackboardText = val;
+      window.closeModal();
+      showToast('🖍️ 칠판 내용을 업데이트했습니다!', 'emerald');
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            blackboardText: val
+          });
+        } catch (e) {}
+      }
+    };
+
+    function openPcHackModal() {
+      const codes = ['PIXEL_2026', 'ARCADE_WIN', 'LEVEL_UP99', 'CYBER_HERO', 'SUPER_DOTS'];
+      const target = codes[Math.floor(Math.random() * codes.length)];
+      openModal(`
+        <h2 class="text-base font-bold text-sky-300 mb-2">💻 컴퓨터실 - 보안 코드 해킹 알바</h2>
+        <p class="text-xs text-slate-300 mb-2">아래 보안 코드를 정확히 입력하면 보상 코인을 획득합니다!</p>
+        <div class="bg-slate-950 border-2 border-emerald-500 text-emerald-300 font-mono text-lg text-center py-2 mb-3 tracking-widest select-all">
+          ${target}
+        </div>
+        <input id="hackCodeInput" type="text" placeholder="위 코드를 그대로 입력하세요" class="pixel-input w-full px-3 py-2 text-sm text-center uppercase mb-3" />
+        <div class="flex justify-end gap-2">
+          <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">닫기</button>
+          <button onclick="window.submitHackCode('${target}')" class="pixel-btn pixel-btn-green px-4 py-1.5 text-xs text-slate-950 font-bold">코드 전송</button>
+        </div>
+      `);
+    }
+
+    window.submitHackCode = function(target) {
+      const inp = document.getElementById('hackCodeInput')?.value.trim().toUpperCase();
+      if (inp === target) {
+        window.closeModal();
+        addCoins(25, '컴퓨터실 해킹 알바 성공!');
+      } else {
+        showToast('⚠️ 코드가 일치하지 않습니다! 다시 확인해 주세요.', 'rose');
+      }
+    };
+
+    function openSecretFifthPcModal() {
+      openModal(`
+        <div class="text-center py-2">
+          <div class="text-4xl mb-2">⚡💻⚡</div>
+          <h2 class="text-lg font-bold text-amber-300 mb-2">의문의 5번째 슈퍼 컴퓨터 발견!</h2>
+          <p class="text-xs text-slate-200 bg-[#141722] border-2 border-amber-500/60 p-3 mb-4 leading-relaxed">
+            10% 확률로 등장하는 히든 터미널입니다!<br/>
+            <strong>[해킹하기]</strong>를 누르면 방 안의 <strong>모든 플레이어와 AI 친구들이 바깥 광장으로 이동</strong>합니다!<br/>
+            적을 처치하고 떨어지는 <strong>보석(💎)</strong>을 모아 <strong>요격 드론 · 멀티샷 · 회전 수리검</strong>을 강화하세요!<br/>
+            <span class="text-emerald-300 font-bold">적 300마리를 모두 물리치면 바깥 광장에 피크닉이 열립니다!</span>
+          </p>
+          <div class="flex justify-center gap-3">
+            <button onclick="window.triggerOuterPlazaHack()" class="pixel-btn pixel-btn-rose px-5 py-2.5 text-xs font-bold">
+              🚀 해킹하기 (바깥 광장으로 이동 & 게임 시작!)
+            </button>
+            <button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-2.5 text-xs">닫기</button>
+          </div>
+        </div>
+      `);
+    }
+
+    window.triggerOuterPlazaHack = async function() {
+      window.closeModal();
+      startOuterPlazaGame(true);
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            plazaEvent: { active: true, startedAt: Date.now(), startedBy: state.nickname }
+          });
+        } catch (e) {}
+      }
+    };
+
+    function startOuterPlazaGame(isInitiator = false) {
+      // Teleport local player & all AI bots to 0F Outer Plaza together!
+      state.floor = 0;
+      state.x = 700 + (Math.random() * 80 - 40);
+      state.y = 460 + (Math.random() * 60 - 30);
+      state.sitting = false;
+      document.getElementById('hudFloorBadge').textContent = FLOORS[0].name;
+
+      Object.values(state.bots).forEach((bot, idx) => {
+        bot.floor = 0;
+        bot.x = 640 + idx * 45;
+        bot.y = 480;
+      });
+
+      state.plazaGame = {
+        active: true,
+        pausedForSkill: false,
+        hp: 100,
+        maxHp: 100,
+        score: 0,
+        targetKills: 300,
+        gems: 0,
+        nextLevelGems: 5,
+        level: 1,
+        skills: {
+          shotCount: 1,
+          drones: 0,
+          shurikens: 0,
+          fireRateMult: 1,
+          magnetRange: 95
+        },
+        droneAngle: 0,
+        droneFireTimer: 0,
+        shurikenAngle: 0,
+        gemDrops: [],
+        monsters: [],
+        projectiles: [],
+        spawnTimer: 0.2,
+        fireCooldown: 0
+      };
+
+      spawnParticles(state.x, state.y, 'firework', 35);
+      showToast('🚨 해킹 성공! 바깥 광장에서 적 300마리를 물리치고 보석으로 기술을 강화하세요!', 'rose');
+      if (isInitiator) {
+        sendChat('⚡ 5번째 컴퓨터 해킹 성공! 모두 바깥 광장으로 소환되어 300마리 서바이벌이 시작됩니다!');
+      }
+    }
+
+    const PLAZA_SKILL_POOL = [
+      {
+        key: 'drones',
+        icon: '🛸',
+        title: '요격 드론 추가',
+        desc: '주위를 비행하며 가까운 적에게 자동 레이저를 발사하는 드론 +1대',
+        apply: (pg) => { pg.skills.drones += 1; }
+      },
+      {
+        key: 'shotCount',
+        icon: '🔱',
+        title: '공격 수 증가 (멀티샷)',
+        desc: '한 번에 발사되는 에너지탄 갈래 수 +1개 증가',
+        apply: (pg) => { pg.skills.shotCount += 1; }
+      },
+      {
+        key: 'shurikens',
+        icon: '💠',
+        title: '회전 수리검 소환',
+        desc: '캐릭터 주변을 고속 회전하며 닿는 적을 베어버리는 수리검 +1개',
+        apply: (pg) => { pg.skills.shurikens += 1; }
+      },
+      {
+        key: 'fireRate',
+        icon: '⚡',
+        title: '초고속 연사 강화',
+        desc: '기본 공격 발사 속도 +25% 상승',
+        apply: (pg) => { pg.skills.fireRateMult = Math.min(3.5, pg.skills.fireRateMult + 0.25); }
+      },
+      {
+        key: 'magnetHeal',
+        icon: '🧲',
+        title: '보석 자석 & 체력 회복',
+        desc: '보석 흡수 범위 대폭 증가 + 체력 40 즉시 회복',
+        apply: (pg) => {
+          pg.skills.magnetRange += 65;
+          pg.hp = Math.min(pg.maxHp, pg.hp + 40);
+        }
+      }
+    ];
+
+    function openPlazaSkillChoiceModal() {
+      const pg = state.plazaGame;
+      if (!pg || !pg.active) return;
+      pg.pausedForSkill = true;
+
+      const choices = [...PLAZA_SKILL_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+      window._currentSkillChoices = choices;
+
+      const cardsHtml = choices.map((sk, idx) => `
+        <button onclick="window.selectPlazaSkill(${idx})"
+          class="pixel-btn pixel-btn-amber w-full p-3.5 text-left flex items-center gap-3 active:scale-95 transition">
+          <span class="text-3xl shrink-0">${sk.icon}</span>
+          <div class="flex-1">
+            <div class="text-sm font-bold text-slate-950">${sk.title}</div>
+            <div class="text-xs text-slate-900 mt-0.5">${sk.desc}</div>
+          </div>
+          <span class="bg-slate-950 text-amber-300 px-2.5 py-1 text-xs font-bold shrink-0">선택</span>
+        </button>
+      `).join('');
+
+      openModal(`
+        <div class="text-center mb-3">
+          <div class="inline-block bg-cyan-400 text-slate-950 px-3 py-0.5 text-xs font-bold border-2 border-slate-950 mb-1">
+            💎 LEVEL UP! (Lv.${pg.level})
+          </div>
+          <h2 class="text-base md:text-lg font-bold text-amber-300">보석 에너지를 모았습니다! 기술을 선택하세요</h2>
+        </div>
+        <div class="flex flex-col gap-2.5">${cardsHtml}</div>
+      `);
+    }
+
+    window.selectPlazaSkill = function(idx) {
+      const pg = state.plazaGame;
+      const choices = window._currentSkillChoices || [];
+      const chosen = choices[idx];
+      if (pg && chosen) {
+        chosen.apply(pg);
+        showToast(`${chosen.icon} [${chosen.title}] 장착 완료!`, 'emerald');
+        spawnParticles(state.x, state.y - 15, 'firework', 22);
+      }
+      if (pg) pg.pausedForSkill = false;
+      window.closeModal();
+    };
+
+    function damagePlazaMonster(pg, idx, dmg) {
+      const m = pg.monsters[idx];
+      if (!m) return;
+      m.hp -= dmg;
+      spawnParticles(m.x, m.y, 'firework', 4);
+      if (m.hp <= 0) {
+        pg.monsters.splice(idx, 1);
+        pg.score += 1;
+        // Drop shiny experience gem(s)!
+        const gemCount = Math.random() < 0.25 ? 2 : 1;
+        for (let g = 0; g < gemCount; g++) {
+          pg.gemDrops.push({
+            x: m.x + (Math.random() * 18 - 9),
+            y: m.y + (Math.random() * 18 - 9),
+            val: 1,
+            color: g === 1 ? '#f472b6' : '#22d3ee'
+          });
+        }
+      }
+    }
+
+    function updateOuterPlazaGame(dt) {
+      const pg = state.plazaGame;
+      if (!pg || !pg.active) return;
+
+      const banner = document.getElementById('plazaGameBanner');
+      banner.classList.remove('hidden');
+      document.getElementById('plazaScoreText').textContent = `처치: ${pg.score}/${pg.targetKills} | ❤️ ${Math.max(0, Math.round(pg.hp))}`;
+      document.getElementById('plazaGemText').textContent = `💎 Lv.${pg.level} (${pg.gems}/${pg.nextLevelGems})`;
+
+      // Keep player on Outer Plaza during active battle
+      if (state.floor !== 0) {
+        state.floor = 0;
+        document.getElementById('hudFloorBadge').textContent = FLOORS[0].name;
+      }
+
+      // Pause combat simulation while player picks a mobile/desktop skill card
+      if (pg.pausedForSkill) return;
+
+      // Spawn waves of bug monsters fast enough to reach 300 kills!
+      pg.spawnTimer -= dt;
+      if (pg.spawnTimer <= 0 && pg.monsters.length < 65) {
+        const batchSize = pg.score < 50 ? 2 : pg.score < 150 ? 3 : 4;
+        pg.spawnTimer = Math.max(0.28, 0.72 - pg.score * 0.0014);
+        for (let b = 0; b < batchSize; b++) {
+          const edge = Math.floor(Math.random() * 4);
+          let mx = 700, my = 80;
+          if (edge === 0) { mx = 80 + Math.random() * 1240; my = 65; }
+          else if (edge === 1) { mx = 80 + Math.random() * 1240; my = 835; }
+          else if (edge === 2) { mx = 65; my = 80 + Math.random() * 740; }
+          else { mx = 1335; my = 80 + Math.random() * 740; }
+          pg.monsters.push({
+            x: mx,
+            y: my,
+            hp: pg.score > 160 ? 2 : 1,
+            speed: 88 + Math.random() * 45
+          });
+        }
+      }
+
+      // 1. Primary Multi-Shot Energy Bolts
+      pg.fireCooldown -= dt;
+      if (pg.fireCooldown <= 0 && pg.monsters.length > 0) {
+        let nearest = null;
+        let minDist = 440;
+        for (const m of pg.monsters) {
+          const d = Math.hypot(m.x - state.x, m.y - state.y);
+          if (d < minDist) { minDist = d; nearest = m; }
+        }
+        if (nearest) {
+          pg.fireCooldown = 0.42 / pg.skills.fireRateMult;
+          const baseAng = Math.atan2(nearest.y - state.y, nearest.x - state.x);
+          const count = pg.skills.shotCount;
+          const spread = 0.16;
+          for (let s = 0; s < count; s++) {
+            const offset = (s - (count - 1) / 2) * spread;
+            const ang = baseAng + offset;
+            pg.projectiles.push({
+              x: state.x,
+              y: state.y - 10,
+              vx: Math.cos(ang) * 480,
+              vy: Math.sin(ang) * 480,
+              life: 1.0,
+              kind: 'bolt'
+            });
+          }
+        }
+      }
+
+      // 2. Orbiting Interceptor Drones (요격 드론)
+      if (pg.skills.drones > 0) {
+        pg.droneAngle += dt * 2.4;
+        pg.droneFireTimer -= dt;
+        if (pg.droneFireTimer <= 0 && pg.monsters.length > 0) {
+          pg.droneFireTimer = 0.55;
+          for (let dIdx = 0; dIdx < pg.skills.drones; dIdx++) {
+            const a = pg.droneAngle + (Math.PI * 2 * dIdx) / pg.skills.drones;
+            const dx = state.x + Math.cos(a) * 44;
+            const dy = state.y - 14 + Math.sin(a) * 44;
+            let target = null;
+            let bestD = 380;
+            for (const m of pg.monsters) {
+              const dist = Math.hypot(m.x - dx, m.y - dy);
+              if (dist < bestD) { bestD = dist; target = m; }
+            }
+            if (target) {
+              const fang = Math.atan2(target.y - dy, target.x - dx);
+              pg.projectiles.push({
+                x: dx,
+                y: dy,
+                vx: Math.cos(fang) * 560,
+                vy: Math.sin(fang) * 560,
+                life: 0.85,
+                kind: 'drone_laser'
+              });
+            }
+          }
+        }
+      }
+
+      // 3. Orbiting Shurikens (회전 수리검)
+      if (pg.skills.shurikens > 0) {
+        pg.shurikenAngle += dt * 5.8;
+        const radius = 64;
+        for (let sIdx = 0; sIdx < pg.skills.shurikens; sIdx++) {
+          const sa = pg.shurikenAngle + (Math.PI * 2 * sIdx) / pg.skills.shurikens;
+          const sx = state.x + Math.cos(sa) * radius;
+          const sy = state.y - 8 + Math.sin(sa) * radius;
+          for (let j = pg.monsters.length - 1; j >= 0; j--) {
+            const m = pg.monsters[j];
+            if (Math.hypot(sx - m.x, sy - m.y) < 26) {
+              damagePlazaMonster(pg, j, 2);
+            }
+          }
+        }
+      }
+
+      // Move projectiles & check hit
+      for (let i = pg.projectiles.length - 1; i >= 0; i--) {
+        const pr = pg.projectiles[i];
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.life -= dt;
+        if (pr.life <= 0) {
+          pg.projectiles.splice(i, 1);
+          continue;
+        }
+        for (let j = pg.monsters.length - 1; j >= 0; j--) {
+          const m = pg.monsters[j];
+          if (Math.hypot(pr.x - m.x, pr.y - m.y) < 24) {
+            pg.projectiles.splice(i, 1);
+            damagePlazaMonster(pg, j, 1);
+            break;
+          }
+        }
+      }
+
+      // Move monsters toward player (and AI bots help fight!)
+      for (let i = pg.monsters.length - 1; i >= 0; i--) {
+        const m = pg.monsters[i];
+        const ang = Math.atan2(state.y - m.y, state.x - m.x);
+        m.x += Math.cos(ang) * m.speed * dt;
+        m.y += Math.sin(ang) * m.speed * dt;
+
+        if (Math.hypot(m.x - state.x, m.y - state.y) < 24) {
+          pg.hp -= 6;
+          pg.monsters.splice(i, 1);
+          spawnParticles(m.x, m.y, 'heart', 6);
+        }
+      }
+
+      // Collect Dropped Gems (Magnet pull + Level up!)
+      for (let i = pg.gemDrops.length - 1; i >= 0; i--) {
+        const gm = pg.gemDrops[i];
+        const dist = Math.hypot(state.x - gm.x, state.y - gm.y);
+        if (dist < pg.skills.magnetRange) {
+          const pullAng = Math.atan2(state.y - gm.y, state.x - gm.x);
+          gm.x += Math.cos(pullAng) * 340 * dt;
+          gm.y += Math.sin(pullAng) * 340 * dt;
+        }
+        if (dist < 26) {
+          pg.gemDrops.splice(i, 1);
+          pg.gems += gm.val;
+          if (pg.gems >= pg.nextLevelGems) {
+            pg.gems -= pg.nextLevelGems;
+            pg.level += 1;
+            pg.nextLevelGems = Math.round(pg.nextLevelGems * 1.35 + 2);
+            openPlazaSkillChoiceModal();
+            break;
+          }
+        }
+      }
+
+      // Check 300-Kill Victory or Defeat
+      if (pg.score >= pg.targetKills) {
+        pg.active = false;
+        pg.monsters = [];
+        pg.projectiles = [];
+        pg.gemDrops = [];
+        banner.classList.add('hidden');
+
+        state.picnicUnlocked = true;
+        syncPicnicPlazaAccess();
+        saveLocalProfile();
+
+        if (isFirebaseReady && db && state.roomCode) {
+          updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomCode), {
+            picnicUnlocked: true,
+            plazaEvent: { active: false }
+          }).catch(() => {});
+        }
+
+        spawnParticles(state.x, state.y - 20, 'firework', 50);
+        showToast('🎉 대성공! 적 300마리를 물리쳐 바깥 광장 피크닉이 개방되었습니다!', 'emerald');
+        sendChat('🧺 적 300마리 처치 달성! 이제 바깥 광장으로 피크닉을 올 수 있습니다!');
+        addCoins(300, '적 300마리 처치 & 광장 피크닉 개방!');
+      } else if (pg.hp <= 0) {
+        const finalScore = pg.score;
+        pg.active = false;
+        pg.monsters = [];
+        pg.projectiles = [];
+        pg.gemDrops = [];
+        banner.classList.add('hidden');
+        showToast(`💥 아쉽습니다! (${finalScore}/${pg.targetKills}마리 처치)`, 'amber');
+        addCoins(20 + Math.floor(finalScore / 3), '광장 서바이벌 도전 보상');
+      }
+    }
+
+    function executeActiveHandItem() {
+      const id = state.activeHandItem;
+      if (!id) return false;
+      const invIndex = state.inventory.indexOf(id);
+      if (invIndex === -1) {
+        state.activeHandItem = null;
+        updateActiveHandHud();
+        return false;
+      }
+
+      const shopItem = SHOP_ITEMS.find(i => i.id === id);
+      const foodItem = FOOD_ITEMS.find(f => f.id === id);
+
+      if (shopItem) {
+        if (shopItem.type === 'toy') {
+          state.inventory.splice(invIndex, 1);
+          spawnParticles(state.x, state.y - 20, shopItem.id === 'heart_gun' ? 'heart' : 'firework', 32);
+          sendChat(shopItem.id === 'heart_gun' ? '💖 하트 빔 발사!!' : '🎆 팡팡! 화려한 축포 발사!');
+          if (!state.inventory.includes(id)) {
+            state.activeHandItem = null;
+            updateActiveHandHud();
+          }
+          saveLocalProfile();
+        } else {
+          // Costume item (e.g. Sunglasses, Crown, Wings, Aura): equip on Interact!
+          state.equipped[shopItem.type] = shopItem.id;
+          state.activeHandItem = null;
+          updateActiveHandHud();
+          saveLocalProfile();
+          spawnParticles(state.x, state.y - 15, 'firework', 16);
+          showToast(`✨ [${shopItem.name}]을(를) 착용했습니다!`, 'emerald');
+        }
+        return true;
+      } else if (foodItem) {
+        state.inventory.splice(invIndex, 1);
+        state.eatingFood = { icon: foodItem.icon, until: Date.now() + 5000 };
+        sendChat(foodItem.msg);
+        if (!state.inventory.includes(id)) {
+          state.activeHandItem = null;
+          updateActiveHandHud();
+        }
+        saveLocalProfile();
+        return true;
+      }
+      return false;
+    }
+
+    function triggerInteraction() {
+      // 1. If Tag Game is active and I am It, check nearby players/bots to catch
+      if (state.tagGame?.active && state.tagGame.itId === state.playerId) {
+        const candidates = [...Object.values(state.remotePlayers), ...Object.values(state.bots)];
+        for (const p of candidates) {
+          if (p.floor === state.floor && Math.hypot(p.x - state.x, p.y - state.y) < 60) {
+            handleTagCatch(p);
+            return;
+          }
+        }
+      }
+
+      // 2. If player selected an item in [아이템 칸] -> [사용], pressing Interact uses/equips it!
+      if (state.activeHandItem && executeActiveHandItem()) {
+        return;
+      }
+
+      // 3. Interact with nearest building object
+      const obj = state.nearestInteractable;
+      if (!obj) return;
+
+      if (obj.type === 'stairs') {
+        state.floor = obj.targetFloor;
+        state.x = obj.targetX;
+        state.y = obj.targetY;
+        state.sitting = false;
+        document.getElementById('hudFloorBadge').textContent = FLOORS[state.floor].name;
+        if (state.floor === 3) {
+          rollSecretFifthPc();
+        }
+        showToast(`🪜 ${FLOORS[state.floor].name}에 도착했습니다!`, 'emerald');
+      } else if (obj.type === 'secret_pc') {
+        openSecretFifthPcModal();
+      } else if (obj.type === 'picnic_mat') {
+        state.sitting = !state.sitting;
+        state.x = obj.x + obj.w / 2 + (Math.random() * 60 - 30);
+        state.y = obj.y + obj.h / 2 + 10;
+        if (state.sitting) {
+          const snacks = ['🥪', '🍓', '🍙', '🧃', '🍰'];
+          const pick = snacks[Math.floor(Math.random() * snacks.length)];
+          state.eatingFood = { icon: pick, until: Date.now() + 7000 };
+          spawnParticles(state.x, state.y - 20, 'heart', 16);
+          showToast('🧺 야외 피크닉 돗자리에 앉아 여유롭게 피크닉을 즐깁니다!', 'emerald');
+          sendChat(`🧺 햇살 좋은 바깥 광장에서 피크닉 중! ${pick}`);
+        } else {
+          showToast('피크닉 돗자리에서 일어났습니다.', 'slate');
+        }
+      } else if (obj.type === 'shop') {
+        openShopModal();
+      } else if (obj.type === 'food') {
+        openFoodModal();
+      } else if (obj.type === 'eat_table') {
+        state.sitting = !state.sitting;
+        state.x = obj.x + obj.w / 2;
+        state.y = obj.y + obj.h / 2 + 6;
+        const foodIdx = state.inventory.findIndex(id => FOOD_ITEMS.some(f => f.id === id));
+        if (foodIdx !== -1) {
+          const foodId = state.inventory.splice(foodIdx, 1)[0];
+          const food = FOOD_ITEMS.find(f => f.id === foodId);
+          state.eatingFood = { icon: food.icon, until: Date.now() + 5000 };
+          saveLocalProfile();
+          sendChat(food.msg);
+        } else {
+          showToast('🍽️ 식탁에 앉았습니다! 음식 카운터에서 음식을 사서 드셔보세요.', 'amber');
+        }
+      } else if (obj.type === 'sofa' || obj.type === 'bench' || obj.type === 'desk') {
+        state.sitting = !state.sitting;
+        state.x = obj.x + obj.w / 2;
+        state.y = obj.y + obj.h / 2 + 8;
+        showToast(state.sitting ? '🪑 자리에 편안하게 앉았습니다.' : '자리에서 일어났습니다.', 'slate');
+      } else if (obj.type === 'vending') {
+        if (state.coins >= 10) {
+          addCoins(-10, '자판기 시원한 음료');
+          state.eatingFood = { icon: '🥤', until: Date.now() + 5000 };
+          sendChat('🥤 자판기 음료수 꿀꺽꿀꺽!');
+        } else {
+          showToast('⚠️ 자판기 이용에는 10코인이 필요합니다.', 'rose');
+        }
+      } else if (obj.type === 'sink') {
+        spawnParticles(obj.x + obj.w / 2, obj.y + 20, 'water', 18);
+        showToast('🧼 손을 깨끗하게 씻었습니다! 뽀득뽀득~', 'emerald');
+      } else if (obj.type === 'mirror') {
+        showToast(`🪞 거울 속 내 모습: "오늘도 멋지다, ${state.nickname}!"`, 'amber');
+      } else if (obj.type === 'toilet') {
+        sendChat('🚽 화장실 이용 중... 똑똑!');
+      } else if (obj.type === 'info') {
+        openModal(`
+          <h2 class="text-base font-bold text-sky-300 mb-2">ℹ️ 픽셀 아케이드 빌딩 안내도</h2>
+          <ul class="text-xs text-slate-200 space-y-2 mb-4">
+            <li>• <strong>1층:</strong> 중앙 로비, 코인 아이템 상점, 구내식당, 화장실</li>
+            <li>• <strong>2층:</strong> 오락실 (오목·핑퐁·총잡이·카드짝맞추기 4종), 휴게실</li>
+            <li>• <strong>3층:</strong> 중앙 게시판 (1분 30초 건물 전체 술래잡기), 교실, 컴퓨터실</li>
+          </ul>
+          <div class="text-right"><button onclick="window.closeModal()" class="pixel-btn pixel-btn-slate px-4 py-1.5 text-xs">확인</button></div>
+        `);
+      } else if (obj.type === 'minigame') {
+        openArcadeLobbyModal(obj.gameKey);
+      } else if (obj.type === 'tag_board') {
+        openTagBoardModal();
+      } else if (obj.type === 'blackboard') {
+        openBlackboardModal();
+      } else if (obj.type === 'pc_hack') {
+        openPcHackModal();
+      }
+    }
+
+    // =========================================================================
+    // 15. CHAT, PARTICLES, TOASTS & AI BOTS
+    // =========================================================================
+    function showToast(msg, color = 'amber') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const borderCol = color === 'rose' ? 'border-rose-500 text-rose-200'
+        : color === 'emerald' ? 'border-emerald-500 text-emerald-200'
+        : color === 'slate' ? 'border-slate-500 text-slate-200'
+        : 'border-amber-400 text-amber-200';
+      div.className = `bg-[#0f111a]/95 border-2 ${borderCol} px-3 py-1.5 text-xs shadow-lg text-center`;
+      div.textContent = msg;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 3400);
+    }
+
+    function appendChatMessage(sender, text, isSystem = false) {
+      const box = document.getElementById('chatMessages');
+      const line = document.createElement('div');
+      if (isSystem) {
+        line.className = 'text-amber-300';
+        line.textContent = `[안내] ${text}`;
+      } else {
+        line.innerHTML = `<strong class="text-sky-300">${escapeHtml(sender)}:</strong> <span class="text-slate-100">${escapeHtml(text)}</span>`;
+      }
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChat(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      state.chatBubble = { text: clean, until: Date.now() + 4000 };
+      appendChatMessage(state.nickname, clean, false);
+
+      if (isFirebaseReady && db && state.roomCode) {
+        try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', `room_${state.roomCode}_chat`), {
+            sender: state.nickname,
+            senderId: state.playerId,
+            text: clean,
+            ts: Date.now()
+          });
+        } catch (e) {}
+      }
+    }
+
+    document.getElementById('chatForm').onsubmit = (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      sendChat(inp.value);
+      inp.value = '';
+      inp.blur();
+    };
+
+    // 모바일에서 채팅창 영역이나 입력창을 터치하면 즉시 포커스되어 가상 키보드가 열리도록 처리
+    const chatInputEl = document.getElementById('chatInput');
+    const chatContainerEl = document.getElementById('chatContainer');
+    chatContainerEl.addEventListener('touchstart', (e) => {
+      e.stopPropagation();
+      if (e.target.tagName !== 'BUTTON') {
+        chatInputEl.focus();
+      }
+    }, { passive: true });
+    chatInputEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      chatInputEl.focus();
+    });
+
+    document.querySelectorAll('.quick-emoji').forEach(btn => {
+      btn.onclick = () => sendChat(btn.dataset.emoji);
+    });
+
+    function spawnParticles(x, y, type = 'firework', count = 20) {
+      const palette = type === 'heart' ? ['#f43f5e', '#fb7185', '#fda4af']
+        : type === 'water' ? ['#38bdf8', '#7dd3fc', '#bae6fd']
+        : ['#fbbf24', '#f43f5e', '#34d399', '#60a5fa', '#c084fc'];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 130;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 60,
+          life: 0.6 + Math.random() * 0.5,
+          color: palette[i % palette.length]
+        });
+      }
+    }
+
+    // AI Bot Spawner so solo players can test Tag & Mini-games immediately
+    document.getElementById('spawnBotBtn').onclick = () => {
+      const botCount = Object.keys(state.bots).length;
+      if (botCount >= 4) {
+        showToast('🤖 AI 친구는 최대 4명까지 소환할 수 있습니다!', 'amber');
+        return;
+      }
+      const botNames = ['도트봇 민수', '픽셀봇 지우', '아케이드봇 현우', '오락왕 수빈'];
+      const id = 'bot_' + Date.now() + '_' + botCount;
+      state.bots[id] = {
+        id,
+        nickname: botNames[botCount % botNames.length],
+        avatarMode: 'parts',
+        avatar: {
+          skin: SKIN_COLORS[botCount % SKIN_COLORS.length],
+          hairStyle: botCount % 4,
+          hairColor: HAIR_COLORS[(botCount + 2) % HAIR_COLORS.length],
+          topColor: TOP_COLORS[(botCount + 1) % TOP_COLORS.length],
+          bottomColor: BOT_COLORS[botCount % BOT_COLORS.length]
+        },
+        equipped: { hat: botCount === 0 ? 'bunny' : null },
+        floor: state.floor,
+        x: clamp(state.x + (Math.random() * 120 - 60), 100, MAP_W - 100),
+        y: clamp(state.y + (Math.random() * 120 - 60), 100, MAP_H - 100),
+        dir: 'down',
+        walkFrame: 0,
+        sitting: false,
+        moveTimer: 0,
+        vx: 0,
+        vy: 0
+      };
+      updatePlayerCountHud();
+      showToast(`🤖 [${state.bots[id].nickname}] 친구가 빌딩에 합류했습니다!`, 'emerald');
+    };
+
+    function updateBots(dt) {
+      for (const bot of Object.values(state.bots)) {
+        bot.moveTimer -= dt;
+        if (bot.moveTimer <= 0) {
+          bot.moveTimer = 1 + Math.random() * 2;
+          if (state.tagGame?.active && state.tagGame.itId === bot.id && bot.floor === state.floor) {
+            // Chase player if bot is It
+            const ang = Math.atan2(state.y - bot.y, state.x - bot.x);
+            bot.vx = Math.cos(ang);
+            bot.vy = Math.sin(ang);
+          } else if (state.tagGame?.active && state.tagGame.itId === state.playerId && bot.floor === state.floor) {
+            // Run away from player
+            const ang = Math.atan2(bot.y - state.y, bot.x - state.x) + (Math.random() - 0.5);
+            bot.vx = Math.cos(ang);
+            bot.vy = Math.sin(ang);
+          } else {
+            const ang = Math.random() * Math.PI * 2;
+            const idle = Math.random() < 0.35;
+            bot.vx = idle ? 0 : Math.cos(ang);
+            bot.vy = idle ? 0 : Math.sin(ang);
+          }
+        }
+
+        if (bot.vx !== 0 || bot.vy !== 0) {
+          const spd = (state.tagGame?.active && state.tagGame.itId === bot.id) ? PLAYER_SPEED * 0.92 : PLAYER_SPEED * 0.65;
+          moveEntityWithCollision(bot, bot.vx * spd * dt, bot.vy * spd * dt, bot.floor);
+          bot.walkFrame += dt * 24;
+          bot.dir = Math.abs(bot.vx) > Math.abs(bot.vy) ? (bot.vx > 0 ? 'right' : 'left') : (bot.vy > 0 ? 'down' : 'up');
+        } else {
+          bot.walkFrame = 0;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 16. INPUT CONTROLS, COLLISION & WORLD RENDERER
+    // =========================================================================
+    const worldCanvas = document.getElementById('worldCanvas');
+    const worldCtx = worldCanvas.getContext('2d');
+
+    function resizeWorldCanvas() {
+      const parent = worldCanvas.parentElement;
+      if (!parent) return;
+      worldCanvas.width = parent.clientWidth;
+      worldCanvas.height = parent.clientHeight;
+    }
+    window.addEventListener('resize', resizeWorldCanvas);
+
+    const keys = { up: false, down: false, left: false, right: false };
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (!document.getElementById('modalOverlay').classList.contains('hidden')) {
+        if (e.key === 'Escape') window.closeModal();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') keys.up = true;
+      if (k === 's' || e.key === 'ArrowDown') keys.down = true;
+      if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
+      if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
+      if (k === 'e' || e.key === ' ') {
+        e.preventDefault();
+        triggerInteraction();
+      }
+      if (e.key === 'Enter' && state.inGame) {
+        e.preventDefault();
+        document.getElementById('chatInput').focus();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+      if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+      if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+    });
+
+    document.getElementById('mobileActionBtn').onclick = triggerInteraction;
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const setDir = (val) => { keys[dir] = val; };
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); setDir(true); }, { passive: false });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); setDir(false); }, { passive: false });
+      btn.addEventListener('mousedown', () => setDir(true));
+      btn.addEventListener('mouseup', () => setDir(false));
+      btn.addEventListener('mouseleave', () => setDir(false));
+    });
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    function moveEntityWithCollision(ent, dx, dy, floorNum) {
+      const floorData = FLOORS[floorNum];
+      if (!floorData) return;
+      const hw = 14, hh = 10;
+
+      // X axis
+      let nextX = clamp(ent.x + dx, 55, MAP_W - 55);
+      let blockedX = false;
+      for (const w of floorData.walls) {
+        if (rectOverlap(nextX - hw, ent.y - hh, hw * 2, hh * 2, w.x, w.y, w.w, w.h)) {
+          blockedX = true; break;
+        }
+      }
+      if (!blockedX) ent.x = nextX;
+
+      // Y axis
+      let nextY = clamp(ent.y + dy, 55, MAP_H - 55);
+      let blockedY = false;
+      for (const w of floorData.walls) {
+        if (rectOverlap(ent.x - hw, nextY - hh, hw * 2, hh * 2, w.x, w.y, w.w, w.h)) {
+          blockedY = true; break;
+        }
+      }
+      if (!blockedY) ent.y = nextY;
+    }
+
+    function findNearestInteractable() {
+      const floorData = FLOORS[state.floor];
+      if (!floorData) return null;
+      let best = null;
+      let bestDist = 95;
+      for (const obj of floorData.interactables) {
+        const cx = obj.x + obj.w / 2;
+        const cy = obj.y + obj.h / 2;
+        const dist = Math.hypot(cx - state.x, cy - state.y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = obj;
+        }
+      }
+      return best;
+    }
+
+    function drawWorldMap(ctx, floorData) {
+      ctx.fillStyle = floorData.bgColor;
+      ctx.fillRect(0, 0, MAP_W, MAP_H);
+
+      // Rooms & Tiled Floors
+      for (const r of floorData.rooms) {
+        ctx.fillStyle = r.floor;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+
+        // Subtle pixel floor tile grid
+        ctx.fillStyle = r.tile;
+        for (let tx = r.x; tx < r.x + r.w; tx += 40) {
+          for (let ty = r.y; ty < r.y + r.h; ty += 40) {
+            if (((tx + ty) / 40) % 2 === 0) {
+              ctx.fillRect(tx, ty, Math.min(40, r.x + r.w - tx), Math.min(40, r.y + r.h - ty));
+            }
+          }
+        }
+
+        // Room Sign Banner
+        ctx.font = 'bold 15px DungGeunMo, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillRect(r.x + 12, r.y + 10, ctx.measureText(r.name).width + 18, 26);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText(r.name, r.x + 21, r.y + 28);
+      }
+
+      // Walls
+      for (const w of floorData.walls) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(w.x + 3, w.y + 3, w.w - 6, Math.max(4, w.h - 10));
+      }
+
+      // Interactables & High-Detail Pixel Furniture Art
+      for (const obj of floorData.interactables) {
+        ctx.save();
+        const { x, y, w, h } = obj;
+
+        if (obj.type === 'stairs') {
+          // Detailed Wooden/Stone Staircase with Handrails
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h);
+          const steps = 6;
+          const stepH = (h - 12) / steps;
+          for (let s = 0; s < steps; s++) {
+            const sy = y + 6 + s * stepH;
+            ctx.fillStyle = s % 2 === 0 ? '#94a3b8' : '#cbd5e1';
+            ctx.fillRect(x + 10, sy, w - 20, stepH - 2);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(x + 10, sy + stepH - 3, w - 20, 2);
+          }
+          // Handrails
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(x + 4, y + 2, 6, h - 4);
+          ctx.fillRect(x + w - 10, y + 2, 6, h - 4);
+        } else if (obj.type === 'minigame') {
+          // Classic Upright Arcade Cabinet Silhouette!
+          // Side body shadow & cabinet frame
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x + 8, y + 2, w - 16, h - 2);
+          ctx.fillStyle = obj.color;
+          ctx.fillRect(x + 11, y + 4, w - 22, h - 6);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 10, y + 3, w - 20, h - 5);
+
+          // Top Illuminated Marquee Header
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(x + 14, y + 7, w - 28, 12);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(x + 18, y + 10, w - 36, 6);
+
+          // Recessed CRT Monitor Bezel & Animated Screen
+          ctx.fillStyle = '#090a0f';
+          ctx.fillRect(x + 15, y + 22, w - 30, 34);
+          const pulse = Math.floor(Date.now() / 300) % 2 === 0;
+          ctx.fillStyle = obj.gameKey === 'omok' ? '#fcd34d' : obj.gameKey === 'pong' ? '#064e3b' : obj.gameKey === 'duel' ? '#7f1d1d' : '#312e81';
+          ctx.fillRect(x + 19, y + 25, w - 38, 28);
+
+          // Screen pixel graphics per game
+          if (obj.gameKey === 'pong') {
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(x + 23, y + 30, 3, 12);
+            ctx.fillRect(x + w - 26, y + 36, 3, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + w / 2 + (pulse ? 6 : -6), y + 38, 4, 4);
+          } else if (obj.gameKey === 'omok') {
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(x + 42, y + 38, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(x + 56, y + 41, 4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = pulse ? '#fbbf24' : '#f43f5e';
+            ctx.fillRect(x + 32, y + 33, w - 64, 12);
+          }
+
+          // Angled Control Deck with Joystick & Arcade Buttons
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(x + 8, y + 57, w - 16, 14);
+          ctx.strokeRect(x + 8, y + 57, w - 16, 14);
+          // Joystick ball & stick
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(x + 25, y + 56, 3, 7);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(x + 26.5, y + 54, 5, 0, Math.PI * 2); ctx.fill();
+          // Colorful Buttons
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(x + 52, y + 61, 6, 5);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(x + 62, y + 60, 6, 5);
+          ctx.fillStyle = '#10b981'; ctx.fillRect(x + 72, y + 62, 6, 5);
+
+          // Lower Coin Door
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(x + 38, y + 75, w - 76, 15);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(x + 44, y + 79, 4, 6);
+          ctx.fillRect(x + w - 48, y + 79, 4, 6);
+
+        } else if (obj.type === 'sofa' || obj.type === 'bench') {
+          // Plush Detailed Couch / Sofa Silhouette!
+          const isRed = obj.type === 'sofa';
+          const mainCol = isRed ? '#e11d48' : '#059669';
+          const darkCol = isRed ? '#9f1239' : '#065f46';
+          const lightCol = isRed ? '#fb7185' : '#34d399';
+
+          // Wooden Legs
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(x + 12, y + h - 8, 10, 10);
+          ctx.fillRect(x + w - 22, y + h - 8, 10, 10);
+
+          // Sofa Backrest
+          ctx.fillStyle = darkCol;
+          ctx.fillRect(x + 8, y + 4, w - 16, 28);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 8, y + 4, w - 16, 28);
+
+          // Seat Cushions (3 divided plush cushions)
+          ctx.fillStyle = mainCol;
+          ctx.fillRect(x + 14, y + 28, w - 28, h - 36);
+          ctx.strokeRect(x + 14, y + 28, w - 28, h - 36);
+          const cushW = (w - 28) / 3;
+          for (let i = 1; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(x + 14 + cushW * i, y + 28);
+            ctx.lineTo(x + 14 + cushW * i, y + h - 8);
+            ctx.stroke();
+          }
+          // Cushion Highlights
+          ctx.fillStyle = lightCol;
+          ctx.fillRect(x + 18, y + 31, w - 36, 4);
+
+          // Left & Right Padded Armrests
+          ctx.fillStyle = mainCol;
+          ctx.fillRect(x + 2, y + 16, 16, h - 22);
+          ctx.strokeRect(x + 2, y + 16, 16, h - 22);
+          ctx.fillRect(x + w - 18, y + 16, 16, h - 22);
+          ctx.strokeRect(x + w - 18, y + 16, 16, h - 22);
+
+          // Throw Pillow on corner
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(x + 20, y + 22, 16, 14);
+          ctx.strokeRect(x + 20, y + 22, 16, 14);
+
+        } else if (obj.type === 'vending') {
+          // Detailed Beverage Vending Machine!
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillRect(x + 4, y + 2, w - 8, h - 2);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 4, y + 2, w - 8, h - 2);
+
+          // Glowing Glass Showcase Window
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(x + 10, y + 8, w - 34, 42);
+          ctx.strokeRect(x + 10, y + 8, w - 34, 42);
+
+          // 3 Shelves of Colorful Cans & Bottles
+          const canColors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'];
+          for (let row = 0; row < 3; row++) {
+            const sy = y + 18 + row * 13;
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(x + 11, sy + 2, w - 36, 2);
+            for (let col = 0; col < 4; col++) {
+              ctx.fillStyle = canColors[(row + col) % canColors.length];
+              ctx.fillRect(x + 14 + col * 10, sy - 6, 7, 8);
+            }
+          }
+
+          // Right Selection Panel & Digital Display
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x + w - 21, y + 10, 13, 10);
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(x + w - 19, y + 13, 9, 4);
+          // Selection Buttons
+          for (let b = 0; b < 4; b++) {
+            ctx.fillStyle = b === 0 ? '#ef4444' : '#cbd5e1';
+            ctx.fillRect(x + w - 19, y + 24 + b * 6, 9, 4);
+          }
+
+          // Bottom Push-Flap Dispenser Slot
+          ctx.fillStyle = '#090a0f';
+          ctx.fillRect(x + 12, y + 56, w - 24, 16);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(x + 15, y + 59, w - 30, 8);
+
+        } else if (obj.type === 'eat_table' || obj.type === 'desk') {
+          // Wooden Dining Table / School Desk with Chairs & Props
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(x + 4, y + 8, w - 8, h - 14);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(x + 6, y + 10, w - 12, h - 20);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 4, y + 8, w - 8, h - 14);
+          if (obj.type === 'eat_table') {
+            // Meal trays on table
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x + 16, y + 18, 24, 16);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(x + 28, y + 26, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x + w - 40, y + 18, 24, 16);
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath(); ctx.arc(x + w - 28, y + 26, 5, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Notebook & pencil on school desk
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x + 20, y + 18, 22, 16);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(x + 48, y + 22, 16, 3);
+          }
+
+        } else if (obj.type === 'shop' || obj.type === 'food' || obj.type === 'info') {
+          // Detailed Service Counter with Awning Stripes & Display Items
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x, y + 14, w, h - 14);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y + 14, w, h - 14);
+          // Striped Awning Top
+          const stripeW = 20;
+          for (let sx = x; sx < x + w; sx += stripeW) {
+            ctx.fillStyle = ((sx - x) / stripeW) % 2 === 0 ? obj.color : '#ffffff';
+            ctx.fillRect(sx, y, Math.min(stripeW, x + w - sx), 18);
+          }
+          ctx.strokeRect(x, y, w, 18);
+
+        } else if (obj.type === 'tag_board') {
+          // 3F Wooden Central Bulletin Board with Pinned Flyers!
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x, y, w, h - 12);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(x + 8, y + 8, w - 16, h - 28);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h - 12);
+          // Wooden Legs
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(x + 16, y + h - 12, 12, 14);
+          ctx.fillRect(x + w - 28, y + h - 12, 12, 14);
+          // Pinned Colored Flyers
+          const flyers = [
+            { fx: x + 22, fy: y + 16, fc: '#fef08a' },
+            { fx: x + 68, fy: y + 14, fc: '#fda4af' },
+            { fx: x + 118, fy: y + 18, fc: '#bae6fd' },
+            { fx: x + 158, fy: y + 15, fc: '#bbf7d0' }
+          ];
+          flyers.forEach(fl => {
+            ctx.fillStyle = fl.fc;
+            ctx.fillRect(fl.fx, fl.fy, 26, 32);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(fl.fx + 11, fl.fy + 2, 4, 4); // red pin
+          });
+
+        } else if (obj.type === 'blackboard') {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = '#064e3b';
+          ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h);
+          // Chalk & Eraser on bottom ledge
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x + 24, y + h - 9, 14, 4);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(x + 48, y + h - 10, 18, 5);
+          ctx.font = '12px DungGeunMo';
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.blackboardText, x + w / 2, y + 32);
+
+        } else if (obj.type === 'pc_hack') {
+          // Computer Desk + Monitor + Keyboard + Tower
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(x + 6, y + 24, w - 12, h - 24);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 6, y + 24, w - 12, h - 24);
+          // Monitor
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x + 24, y + 4, 62, 38);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(x + 28, y + 8, 54, 30);
+          // Code lines on monitor
+          ctx.fillStyle = '#064e3b';
+          ctx.fillRect(x + 32, y + 13, 30, 3);
+          ctx.fillRect(x + 32, y + 20, 42, 3);
+          ctx.fillRect(x + 32, y + 27, 24, 3);
+          // Keyboard
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(x + 30, y + 48, 50, 12);
+
+        } else if (obj.type === 'secret_pc') {
+          // Glowing Golden 5th Secret Hacking Terminal!
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x + 4, y + 24, w - 8, h - 24);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 4, y + 24, w - 8, h - 24);
+          ctx.fillStyle = '#090a0f';
+          ctx.fillRect(x + 22, y + 2, 68, 42);
+          ctx.fillStyle = Math.floor(Date.now() / 220) % 2 === 0 ? '#f59e0b' : '#ef4444';
+          ctx.fillRect(x + 26, y + 6, 60, 34);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px DungGeunMo';
+          ctx.textAlign = 'center';
+          ctx.fillText('HACK!!', x + w / 2, y + 27);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(x + 28, y + 50, 56, 12);
+
+        } else if (obj.type === 'picnic_mat') {
+          // Checkered Picnic Blanket, Basket & Snacks on 0F Outer Plaza!
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, y, w, h);
+          const sq = 20;
+          for (let px = 0; px < w; px += sq) {
+            for (let py = 0; py < h; py += sq) {
+              if (((px / sq) + (py / sq)) % 2 === 0) {
+                ctx.fillStyle = '#fb7185';
+                ctx.fillRect(x + px, y + py, Math.min(sq, w - px), Math.min(sq, h - py));
+              }
+            }
+          }
+          ctx.strokeStyle = '#9f1239';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x, y, w, h);
+
+          // Wicker Picnic Basket
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(x + 28, y + 26, 44, 30);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 28, y + 26, 44, 30);
+          ctx.beginPath();
+          ctx.arc(x + 50, y + 26, 14, Math.PI, 0);
+          ctx.stroke();
+
+          // Fruit & Sandwich Plate
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.ellipse(x + w - 58, y + h - 42, 24, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(x + w - 64, y + h - 44, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath(); ctx.arc(x + w - 50, y + h - 40, 5, 0, Math.PI * 2); ctx.fill();
+
+        } else {
+          // Sink, Mirror, Toilet default styled block
+          ctx.fillStyle = obj.color;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = '#090a0f';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, w, h);
+          if (obj.type === 'sink') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 18, y + 12, 44, 28);
+            ctx.fillRect(x + w - 62, y + 12, 44, 28);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(x + 38, y + 6, 4, 10);
+            ctx.fillRect(x + w - 42, y + 6, 4, 10);
+          }
+        }
+
+        // Object Nameplate
+        ctx.font = 'bold 12px DungGeunMo';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#090a0f';
+        ctx.lineWidth = 3;
+        ctx.strokeText(obj.label, x + w / 2, y - 8);
+        ctx.fillText(obj.label, x + w / 2, y - 8);
+        ctx.restore();
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.inGame) {
+        // 1. Player Movement
+        let vx = 0, vy = 0;
+        if (keys.up) vy -= 1;
+        if (keys.down) vy += 1;
+        if (keys.left) vx -= 1;
+        if (keys.right) vx += 1;
+
+        if (vx !== 0 || vy !== 0) {
+          state.sitting = false;
+          const len = Math.hypot(vx, vy);
+          const speed = (state.tagGame?.active && state.tagGame.itId === state.playerId) ? PLAYER_SPEED * 1.16 : PLAYER_SPEED;
+          moveEntityWithCollision(state, (vx / len) * speed * dt, (vy / len) * speed * dt, state.floor);
+          state.walkFrame += dt * 28;
+          if (Math.abs(vx) > Math.abs(vy)) state.dir = vx > 0 ? 'right' : 'left';
+          else state.dir = vy > 0 ? 'down' : 'up';
+        } else {
+          state.walkFrame = 0;
+        }
+
+        // 2. Update Bots, Outer Plaza Real Game & Tag Timer
+        updateBots(dt);
+        updateOuterPlazaGame(dt);
+
+        if (state.tagGame?.active) {
+          const rem = Math.max(0, Math.ceil((state.tagGame.endTime - Date.now()) / 1000));
+          const banner = document.getElementById('tagHudBanner');
+          banner.classList.remove('hidden');
+          const timerEl = document.getElementById('tagTimerText');
+          timerEl.textContent = formatMMSS(rem);
+          if (rem <= 15) banner.classList.add('animate-pulse');
+          else banner.classList.remove('animate-pulse');
+
+          document.getElementById('tagRoleText').textContent =
+            state.tagGame.itId === state.playerId ? '👹 당신이 술래! 가까이 가서 [E]로 잡으세요!' : `🏃 도망치세요! (술래: ${state.tagGame.itName})`;
+
+          // Bot It catches player automatically if close
+          if (state.tagGame.itId !== state.playerId) {
+            const itBot = state.bots[state.tagGame.itId];
+            if (itBot && itBot.floor === state.floor && Math.hypot(itBot.x - state.x, itBot.y - state.y) < 42) {
+              handleTagCatch({ id: state.playerId, nickname: state.nickname, x: state.x, y: state.y });
+            }
+          }
+
+          if (rem <= 0) {
+            window.endTagGame(false);
+          }
+        } else {
+          document.getElementById('tagHudBanner').classList.add('hidden');
+        }
+
+        // 3. Nearest Interactable & Zone Name
+        state.nearestInteractable = findNearestInteractable();
+        const curRoom = FLOORS[state.floor].rooms.find(r =>
+          state.x >= r.x && state.x <= r.x + r.w && state.y >= r.y && state.y <= r.y + r.h
+        );
+        if (curRoom) document.getElementById('zoneTitleText').textContent = `📍 ${curRoom.name}`;
+
+        // 4. Camera Transform (Centered on player, clamped to map)
+        const cw = worldCanvas.width;
+        const ch = worldCanvas.height;
+        const camX = clamp(state.x - cw / 2, 0, Math.max(0, MAP_W - cw));
+        const camY = clamp(state.y - ch / 2, 0, Math.max(0, MAP_H - ch));
+
+        worldCtx.clearRect(0, 0, cw, ch);
+        worldCtx.save();
+        worldCtx.translate(-Math.round(camX), -Math.round(camY));
+
+        drawWorldMap(worldCtx, FLOORS[state.floor]);
+
+        // 5. Collect & Y-Sort all entities on current floor
+        const entities = [];
+        // Self
+        entities.push({
+          y: state.y,
+          draw: () => drawPixelCharacter(worldCtx, state.x, state.y, state.avatar, state.dir, state.walkFrame, state.equipped, {
+            avatarMode: state.avatarMode,
+            customGrid16: state.customGrid16,
+            customImageData: state.customImageData,
+            nickname: state.nickname,
+            sitting: state.sitting,
+            isIt: state.tagGame?.active && state.tagGame.itId === state.playerId,
+            eatingIcon: (state.eatingFood && state.eatingFood.until > Date.now()) ? state.eatingFood.icon : null,
+            chatText: (state.chatBubble && state.chatBubble.until > Date.now()) ? state.chatBubble.text : null
+          })
+        });
+
+        // Remote Players & Bots on same floor
+        [...Object.values(state.remotePlayers), ...Object.values(state.bots)].forEach(p => {
+          if (p.floor === state.floor) {
+            entities.push({
+              y: p.y,
+              draw: () => drawPixelCharacter(worldCtx, p.x, p.y, p.avatar, p.dir, p.walkFrame, p.equipped, {
+                avatarMode: p.avatarMode || 'parts',
+                customGrid16: p.customGrid16 || null,
+                customImageData: p.customImageData || null,
+                nickname: p.nickname,
+                sitting: p.sitting,
+                isIt: state.tagGame?.active && state.tagGame.itId === p.id,
+                eatingIcon: p.eatingIcon,
+                chatText: (p.chatBubble && p.chatBubble.until > Date.now()) ? p.chatBubble.text : null
+              })
+            });
+          }
+        });
+
+        entities.sort((a, b) => a.y - b.y);
+        entities.forEach(e => e.draw());
+
+        // Render Outer Plaza Gems, Drones, Shurikens, Monsters & Projectiles when active
+        if (state.floor === 0 && state.plazaGame?.active) {
+          const pg = state.plazaGame;
+
+          // Dropped Experience Gems
+          for (const gm of pg.gemDrops) {
+            worldCtx.fillStyle = gm.color;
+            worldCtx.strokeStyle = '#090a0f';
+            worldCtx.lineWidth = 1.5;
+            worldCtx.beginPath();
+            worldCtx.moveTo(gm.x, gm.y - 7);
+            worldCtx.lineTo(gm.x + 6, gm.y);
+            worldCtx.lineTo(gm.x, gm.y + 7);
+            worldCtx.lineTo(gm.x - 6, gm.y);
+            worldCtx.closePath();
+            worldCtx.fill();
+            worldCtx.stroke();
+          }
+
+          // Orbiting Interceptor Drones (요격 드론)
+          for (let dIdx = 0; dIdx < pg.skills.drones; dIdx++) {
+            const a = pg.droneAngle + (Math.PI * 2 * dIdx) / pg.skills.drones;
+            const dx = state.x + Math.cos(a) * 44;
+            const dy = state.y - 14 + Math.sin(a) * 44;
+            worldCtx.fillStyle = '#38bdf8';
+            worldCtx.strokeStyle = '#090a0f';
+            worldCtx.lineWidth = 2;
+            worldCtx.fillRect(dx - 8, dy - 6, 16, 12);
+            worldCtx.strokeRect(dx - 8, dy - 6, 16, 12);
+            worldCtx.fillStyle = '#fef08a';
+            worldCtx.fillRect(dx - 3, dy - 3, 6, 6);
+          }
+
+          // Orbiting Shurikens (회전 수리검)
+          for (let sIdx = 0; sIdx < pg.skills.shurikens; sIdx++) {
+            const sa = pg.shurikenAngle + (Math.PI * 2 * sIdx) / pg.skills.shurikens;
+            const sx = state.x + Math.cos(sa) * 64;
+            const sy = state.y - 8 + Math.sin(sa) * 64;
+            worldCtx.save();
+            worldCtx.translate(sx, sy);
+            worldCtx.rotate(now * 0.02);
+            worldCtx.fillStyle = '#e2e8f0';
+            worldCtx.strokeStyle = '#090a0f';
+            worldCtx.lineWidth = 2;
+            worldCtx.fillRect(-10, -3, 20, 6);
+            worldCtx.fillRect(-3, -10, 6, 20);
+            worldCtx.strokeRect(-10, -3, 20, 6);
+            worldCtx.strokeRect(-3, -10, 6, 20);
+            worldCtx.restore();
+          }
+
+          // Bug Monsters
+          for (const m of pg.monsters) {
+            worldCtx.fillStyle = m.hp > 1 ? '#9333ea' : '#dc2626';
+            worldCtx.strokeStyle = '#090a0f';
+            worldCtx.lineWidth = 2;
+            worldCtx.fillRect(m.x - 14, m.y - 14, 28, 28);
+            worldCtx.strokeRect(m.x - 14, m.y - 14, 28, 28);
+            worldCtx.fillStyle = '#fef08a';
+            worldCtx.fillRect(m.x - 8, m.y - 6, 5, 5);
+            worldCtx.fillRect(m.x + 3, m.y - 6, 5, 5);
+          }
+
+          // Projectiles
+          for (const pr of pg.projectiles) {
+            worldCtx.fillStyle = pr.kind === 'drone_laser' ? '#34d399' : '#38bdf8';
+            worldCtx.beginPath();
+            worldCtx.arc(pr.x, pr.y, pr.kind === 'drone_laser' ? 5 : 6, 0, Math.PI * 2);
+            worldCtx.fill();
+          }
+        }
+
+        // 6. Interaction Prompt above nearest object
+        if (state.nearestInteractable) {
+          const obj = state.nearestInteractable;
+          const px = obj.x + obj.w / 2;
+          const py = obj.y - 26 + Math.sin(now * 0.008) * 3;
+          worldCtx.font = 'bold 12px DungGeunMo';
+          const text = '[E] 상호작용';
+          const tw = worldCtx.measureText(text).width + 14;
+          worldCtx.fillStyle = '#10b981';
+          worldCtx.strokeStyle = '#090a0f';
+          worldCtx.lineWidth = 2;
+          worldCtx.fillRect(px - tw / 2, py - 14, tw, 20);
+          worldCtx.strokeRect(px - tw / 2, py - 14, tw, 20);
+          worldCtx.fillStyle = '#090a0f';
+          worldCtx.textAlign = 'center';
+          worldCtx.fillText(text, px, py);
+        }
+
+        // 7. Render Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 160 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          worldCtx.fillStyle = pt.color;
+          worldCtx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+        }
+
+        worldCtx.restore();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
